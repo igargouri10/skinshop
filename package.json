@@ -1,0 +1,19 @@
+{
+  "name": "skinshop-foundation",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "build:web": "tsc -p web/tsconfig.json",
+    "check:web": "tsc -p web/tsconfig.json --noEmit",
+    "test:api": "node tests/run-api-smoke.mjs",
+    "test:procurement": "node tests/run-api-smoke.mjs --procurement-only",
+    "test:deployment": "node tests/run-api-smoke.mjs --deployment-only",
+    "test:container": "node tests/container-smoke.mjs",
+    "test:i18n": "node tests/localization-smoke.mjs",
+    "test:schema": "node tests/schema-smoke.mjs"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.5.8",
+    "typescript": "5.9.3"
+  }
+}

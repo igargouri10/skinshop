@@ -1,0 +1,53 @@
+name: Verify staging release
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  application:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.14.1
+          cache: npm
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.401
+      - name: Verify isolated commerce and published Production release
+        shell: pwsh
+        run: ./scripts/verify.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reviewed-staging-release
+          path: .tooling/releases/**
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.14.1
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.401
+      - name: Build synthetic certificate fixture helper
+        run: |
+          dotnet restore tests/SkinShop.Deployment.Tests --configfile NuGet.Config
+          dotnet build tests/SkinShop.Deployment.Tests --no-restore
+      - name: Build pinned Linux runtime image
+        run: docker build --tag skinshop:verification .
+      - name: Validate staging Compose structure
+        run: docker compose --env-file deploy/staging.env.example -f deploy/compose.staging.yml config --quiet
+      - name: Verify Linux startup and isolated database end to end
+        env:
+          SKINSHOP_CONTAINER_IMAGE: skinshop:verification
+        run: node tests/container-smoke.mjs

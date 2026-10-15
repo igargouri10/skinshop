@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="fr" dir="ltr">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow">
+  <title>SkinShop · Suivre ma commande</title>
+  <link rel="stylesheet" href="/styles.css"><script type="module" src="/order-tracking.js"></script>
+</head>
+<body class="account-action-body">
+  <header class="account-action-header"><a class="wordmark" href="/"><bdi>SKINSHOP</bdi><span>BEAUTÉ & SOINS</span></a></header>
+  <main class="account-action-card tracking-card">
+    <div class="language-picker account-language"><label for="tracking-language">Langue / Language / اللغة</label><select id="tracking-language"><option value="fr" lang="fr">Français</option><option value="ar" lang="ar">العربية</option><option value="en" lang="en">English</option></select></div>
+    <h1 data-track="title" tabindex="-1">Suivre ma commande</h1>
+    <p class="hint" data-track="hint"></p>
+    <label for="tracking-scope" data-track="scope">Type de commande</label><select id="tracking-scope"><option value="guest" data-track="guestOrders">Commande sans compte</option><option value="account" data-track="accountOrders">Commande avec compte</option></select>
+    <form id="tracking-form"><label for="tracking-reference" data-track="reference">Référence de commande</label><input id="tracking-reference" dir="ltr" required maxlength="80" autocomplete="off" spellcheck="false"><button type="submit" class="pill-button" data-track="find">Afficher la commande</button></form>
+    <p id="tracking-message" role="status" aria-live="polite" class="checkout-message" hidden></p>
+    <section id="tracking-recovery" hidden><p data-track="uncertain"></p><button id="tracking-resolve" type="button" class="pill-button" data-track="resolve">Vérifier le résultat du choix</button></section>
+    <section id="tracking-receipt" hidden>
+      <p id="tracking-status" class="receipt-status"></p>
+      <h2 data-track="original">Commande acceptée à l’origine</h2><div id="tracking-original" class="checkout-items"></div>
+      <div id="tracking-fulfillment"></div>
+      <div id="tracking-decisions" class="tracking-decisions" hidden><button id="tracking-accept" class="pill-button" type="button" data-track="accept">Accepter les articles restants</button><button id="tracking-decline" class="outline-button" type="button" data-track="decline">Annuler le reste de la commande</button></div>
+      <button id="tracking-refresh" class="text-button" type="button" data-track="refresh">Actualiser</button>
+    </section>
+    <a href="/" class="text-button account-action-return" data-track="back">Retour à la boutique</a>
+    <noscript><p lang="fr">Activez JavaScript pour suivre votre commande.</p></noscript>
+  </main>
+</body>
+</html>

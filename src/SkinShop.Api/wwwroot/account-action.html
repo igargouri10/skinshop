@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="fr" dir="ltr">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow">
+  <meta http-equiv="Cache-Control" content="no-store">
+  <title data-i18n="accountActionTitle">SkinShop · Sécurité de votre compte</title>
+  <link rel="stylesheet" href="/styles.css"><script type="module" src="/account-security.js"></script>
+</head>
+<body class="account-action-body">
+  <header class="account-action-header"><a class="wordmark" href="/" data-i18n-aria="home" aria-label="Accueil SkinShop Beauté"><bdi>SKINSHOP</bdi><span data-i18n="tagline">BEAUTÉ & SOINS</span></a></header>
+  <main class="account-action-card" id="account-action-main" aria-labelledby="account-action-title">
+    <div class="language-picker account-language"><label for="action-language" data-i18n="language">Langue</label><select id="action-language"><option value="fr" lang="fr">Français</option><option value="ar" lang="ar">العربية</option><option value="en" lang="en">English</option></select></div>
+    <h1 id="account-action-title" tabindex="-1" data-i18n="accountActionTitle">SkinShop · Sécurité de votre compte</h1>
+    <p id="account-action-description" class="hint"></p>
+    <p id="account-action-message" class="checkout-message" role="status" aria-live="polite" hidden tabindex="-1"></p>
+    <section id="verify-email-section" hidden><button id="confirm-email" class="pill-button account-submit" type="button" data-i18n="confirmEmail">Confirmer mon e-mail</button></section>
+    <form id="reset-password-form" novalidate hidden>
+      <div class="checkout-fields">
+        <label class="checkout-wide" for="new-password"><span data-i18n="newPassword">Nouveau mot de passe</span><input id="new-password" name="password" type="password" autocomplete="new-password" required minlength="14" maxlength="128" dir="ltr" aria-describedby="reset-password-hint"><small id="reset-password-hint" data-i18n="passwordLength">Choisissez un mot de passe de 14 à 128 caractères.</small></label>
+        <label class="checkout-wide" for="confirm-password"><span data-i18n="confirmPassword">Confirmer le mot de passe</span><input id="confirm-password" name="confirmPassword" type="password" autocomplete="new-password" required minlength="14" maxlength="128" dir="ltr"></label>
+      </div>
+      <button id="reset-password-submit" class="pill-button account-submit" type="submit" data-i18n="resetPassword">Réinitialiser mon mot de passe</button>
+    </form>
+    <p id="account-action-next" class="hint" hidden></p>
+    <p id="account-action-retry" class="hint" hidden data-i18n="accountActionRetryHint">Si la réponse est perdue, l’action peut déjà avoir réussi. Un lien ne peut être utilisé qu’une fois.</p>
+    <p id="account-action-security-hint" class="hint" data-i18n="accountActionSecurityHint">Votre lien reste dans cette page pendant l’action. Après fermeture ou actualisation, ouvrez-le à nouveau depuis le message reçu.</p>
+    <a id="account-action-return" class="text-button account-action-return" href="/#account" data-i18n="returnToShop">Retour à la boutique</a>
+    <p class="hint account-action-pilot" data-i18n="accountPilotHint">Les messages de test sont enregistrés dans une boîte locale privée. L’envoi d’e-mails externes n’est pas encore connecté.</p>
+    <noscript><p lang="fr">Activez JavaScript pour vérifier votre e-mail ou réinitialiser votre mot de passe.</p></noscript>
+  </main>
+</body>
+</html>

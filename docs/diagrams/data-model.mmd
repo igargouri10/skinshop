@@ -1,0 +1,238 @@
+erDiagram
+    USERS {
+        uuid id PK
+        text email_normalized UK
+        text auth_subject UK
+        text role
+    }
+    BRANDS {
+        uuid id PK
+        text name
+    }
+    CATEGORIES {
+        uuid id PK
+        uuid parent_id FK
+        text name
+    }
+    PRODUCTS {
+        uuid id PK
+        uuid brand_id FK
+        text name
+        text care_area
+    }
+    PRODUCT_CATEGORIES {
+        uuid product_id PK,FK
+        uuid category_id PK,FK
+    }
+    PRODUCT_VARIANTS {
+        uuid id PK
+        uuid product_id FK
+        text sku UK
+        bigint price_millimes
+        text sourcing_status
+    }
+    SUPPLIERS {
+        uuid id PK
+        text name
+    }
+    SUPPLIER_OFFERS {
+        uuid id PK
+        uuid supplier_id FK
+        uuid product_variant_id FK
+        text supplier_sku
+    }
+    ORDERS {
+        uuid id PK
+        bigint order_number UK
+        uuid customer_id FK "nullable for guests"
+        text customer_email "immutable snapshot"
+        bigint subtotal_millimes
+        bigint discount_millimes
+        bigint total_millimes
+        text fulfillment_status
+        text payment_status
+    }
+    ORDER_ITEMS {
+        uuid id PK
+        uuid order_id FK
+        uuid product_variant_id FK
+        text sku_snapshot
+        bigint unit_price_millimes
+        int quantity
+        bigint line_total_millimes
+        boolean return_eligible_snapshot
+    }
+    ORDER_STATUS_HISTORY {
+        bigint id PK
+        uuid order_id FK
+        uuid actor_user_id FK
+        text from_status
+        text to_status
+    }
+    PROCUREMENT_ORDERS {
+        uuid id PK
+        uuid order_id FK
+        uuid supplier_id FK
+        uuid admin_user_id FK
+        text status
+    }
+    PROCUREMENT_ITEMS {
+        uuid id PK
+        uuid procurement_order_id FK
+        uuid order_item_id FK
+        uuid product_variant_id FK
+        uuid supplier_offer_id FK
+        int requested_quantity
+        int received_quantity
+    }
+    PAYMENT_ATTEMPTS {
+        uuid id PK
+        uuid order_id FK
+        text provider
+        text provider_reference
+        text idempotency_key UK
+        bigint captured_millimes
+        text status
+    }
+    REFUNDS {
+        uuid id PK
+        uuid order_id FK
+        uuid payment_attempt_id FK
+        uuid return_request_id FK "optional"
+        bigint amount_millimes
+        bigint merchandise_amount_millimes
+        text status
+    }
+    RETURN_REQUESTS {
+        uuid id PK
+        uuid order_id FK
+        uuid requested_by_customer_id FK "nullable for guests"
+        text status
+    }
+    RETURN_ITEMS {
+        uuid id PK
+        uuid return_request_id FK
+        uuid order_item_id FK
+        int requested_quantity
+        int approved_quantity
+    }
+    REVIEWS {
+        uuid id PK
+        uuid order_item_id FK,UK
+        uuid reviewer_customer_id FK "nullable for guests"
+        int rating
+        text moderation_status
+    }
+    REVIEW_MEDIA {
+        uuid id PK
+        uuid review_id FK
+        text object_key UK
+        text scan_status
+    }
+    LOYALTY_WALLETS {
+        uuid customer_id PK,FK
+        bigint balance_points
+        bigint reserved_points
+    }
+    LOYALTY_RESERVATIONS {
+        uuid id PK
+        uuid customer_id FK
+        uuid order_id FK,UK
+        int points
+        text status
+    }
+    LOYALTY_LEDGER_ENTRIES {
+        bigint id PK
+        uuid customer_id FK
+        uuid order_id FK
+        uuid reservation_id FK "optional"
+        bigint delta_points
+        text reason
+        text idempotency_key UK
+    }
+    EVIDENCE_SOURCES {
+        uuid id PK
+        text doi UK
+        text publication
+        text approval_status
+    }
+    CHATBOT_NODES {
+        uuid id PK
+        text code UK
+        text node_kind
+    }
+    CHATBOT_OPTIONS {
+        uuid id PK
+        uuid node_id FK
+        uuid next_node_id FK
+        text label
+    }
+    CHATBOT_RECOMMENDATIONS {
+        uuid id PK
+        uuid node_id FK
+        uuid product_variant_id FK
+        uuid evidence_source_id FK
+    }
+    WEBHOOK_RECEIPTS {
+        uuid id PK
+        text provider
+        text provider_event_id
+        uuid order_id FK "optional normalized correlation"
+        text payload_sha256
+        text status
+    }
+    OUTBOX_MESSAGES {
+        uuid id PK
+        text event_key UK
+        uuid aggregate_id "logical resource reference"
+        text event_type
+    }
+    IDEMPOTENCY_REQUESTS {
+        uuid id PK
+        text scope
+        text request_owner_key
+        text idempotency_key
+        text request_sha256
+        uuid resource_id "logical resource reference"
+    }
+
+    BRANDS ||--o{ PRODUCTS : identifies
+    CATEGORIES o|--o{ CATEGORIES : contains
+    PRODUCTS ||--o{ PRODUCT_CATEGORIES : classified_by
+    CATEGORIES ||--o{ PRODUCT_CATEGORIES : classifies
+    PRODUCTS ||--o{ PRODUCT_VARIANTS : offers
+    SUPPLIERS ||--o{ SUPPLIER_OFFERS : lists
+    PRODUCT_VARIANTS ||--o{ SUPPLIER_OFFERS : sourced_as
+    USERS o|--o{ ORDERS : places
+    ORDERS ||--|{ ORDER_ITEMS : contains
+    PRODUCT_VARIANTS ||--o{ ORDER_ITEMS : snapshotted_as
+    ORDERS ||--o{ ORDER_STATUS_HISTORY : audited_by
+    USERS o|--o{ ORDER_STATUS_HISTORY : acts
+    ORDERS ||--o{ PROCUREMENT_ORDERS : sourced_through
+    SUPPLIERS ||--o{ PROCUREMENT_ORDERS : supplies
+    USERS ||--o{ PROCUREMENT_ORDERS : administers
+    PROCUREMENT_ORDERS ||--|{ PROCUREMENT_ITEMS : requests
+    ORDER_ITEMS ||--o{ PROCUREMENT_ITEMS : exact_item
+    SUPPLIER_OFFERS o|--o{ PROCUREMENT_ITEMS : selected_offer
+    ORDERS ||--o{ PAYMENT_ATTEMPTS : paid_through
+    PAYMENT_ATTEMPTS ||--o{ REFUNDS : refunded_by
+    ORDERS ||--o{ RETURN_REQUESTS : has
+    USERS o|--o{ RETURN_REQUESTS : requests
+    RETURN_REQUESTS ||--|{ RETURN_ITEMS : covers
+    ORDER_ITEMS ||--o{ RETURN_ITEMS : returned_as
+    RETURN_REQUESTS o|--o{ REFUNDS : may_cause
+    ORDER_ITEMS ||--o| REVIEWS : reviewed_once
+    USERS o|--o{ REVIEWS : authors
+    REVIEWS ||--o{ REVIEW_MEDIA : attaches
+    USERS ||--o| LOYALTY_WALLETS : owns
+    LOYALTY_WALLETS ||--o{ LOYALTY_RESERVATIONS : reserves
+    ORDERS ||--o| LOYALTY_RESERVATIONS : opts_in
+    LOYALTY_WALLETS ||--o{ LOYALTY_LEDGER_ENTRIES : records
+    ORDERS o|--o{ LOYALTY_LEDGER_ENTRIES : earns_or_adjusts
+    LOYALTY_RESERVATIONS o|--o| LOYALTY_LEDGER_ENTRIES : commits_redemption
+    CHATBOT_NODES ||--o{ CHATBOT_OPTIONS : presents
+    CHATBOT_NODES ||--o{ CHATBOT_OPTIONS : leads_to
+    CHATBOT_NODES ||--o{ CHATBOT_RECOMMENDATIONS : recommends
+    PRODUCT_VARIANTS ||--o{ CHATBOT_RECOMMENDATIONS : suggested_product
+    EVIDENCE_SOURCES ||--o{ CHATBOT_RECOMMENDATIONS : supports
+    ORDERS o|--o{ WEBHOOK_RECEIPTS : reconciled_from

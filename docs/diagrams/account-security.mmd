@@ -1,0 +1,31 @@
+erDiagram
+    shop_admin_users ||--o{ shop_account_tokens : owns
+    shop_admin_users ||--o{ shop_account_mail_outbox : receives
+    shop_account_tokens o|--o{ shop_account_mail_outbox : optional_capability
+    shop_admin_users {
+        text id PK
+        jsonb data "server-owned emailVerified flag"
+        text password_hash "salted hash only"
+        integer auth_version "revokes old sessions and links"
+    }
+    shop_account_tokens {
+        text id PK
+        text user_id FK
+        text purpose "verify_email or reset_password"
+        text token_hash UK "random token SHA256 hash"
+        text email_snapshot
+        integer auth_version
+        text language
+        timestamptz expires_at
+        timestamptz used_at "nullable until consumed"
+    }
+    shop_account_mail_outbox {
+        text id PK
+        text user_id FK
+        text token_id FK "nullable for notification"
+        text protected_payload "Data Protection ciphertext"
+        text state
+        integer attempts
+        timestamptz next_attempt_at
+        timestamptz delivered_at
+    }

@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="fr" dir="ltr">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Découvrez le catalogue beauté et soins personnels de SkinShop, avec des prix en TND." data-i18n-content="pageDescription">
+  <title data-i18n="pageTitle">SkinShop Beauté · Soins de la peau, des cheveux et du visage</title>
+  <link rel="stylesheet" href="/styles.css"><script type="module" src="/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main" data-i18n="skip">Passer aux produits</a>
+  <div class="utility-bar"><div class="shell utility-inner"><span data-i18n="market">Tunisie · Prix en TND</span><span class="preview-label" data-i18n="preview">Aperçu de la boutique · Produits de démonstration</span><div class="utility-actions"><button type="button" class="utility-button" data-open-rewards data-i18n="discoverRewards">Découvrir les récompenses</button><div class="language-picker"><label for="language" data-i18n="language">Langue</label><select id="language" name="language"><option value="fr" lang="fr">Français</option><option value="ar" lang="ar">العربية</option><option value="en" lang="en">English</option></select></div></div></div></div>
+  <header class="site-header">
+    <div class="shell masthead">
+      <a class="wordmark" href="/" aria-label="Accueil SkinShop Beauté" data-i18n-aria="home"><bdi>SKINSHOP</bdi><span data-i18n="tagline">BEAUTÉ & SOINS</span></a>
+      <div class="header-search">
+        <label class="sr-only" for="product-search" data-i18n="search">Rechercher</label>
+        <input id="product-search" name="q" form="filters" type="search" placeholder="Rechercher des produits, des marques…" data-i18n-placeholder="searchPlaceholder" maxlength="200" dir="auto">
+        <button type="submit" form="filters" aria-label="Rechercher" data-i18n-aria="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="10.8" cy="10.8" r="7.3"/><path d="m16.1 16.1 5 5"/></svg></button>
+      </div>
+      <button class="account-trigger" id="open-account" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 22v-3a8 8 0 0 1 16 0v3"/></svg><span id="account-trigger-label" data-i18n="myAccount">Mon compte</span></button>
+      <button class="bag-trigger" id="open-bag" type="button" aria-haspopup="dialog" aria-label="Ouvrir le panier, 0 articles"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M5 8h14l1 13H4L5 8Z"/><path d="M8 9V6a4 4 0 0 1 8 0v3"/></svg><span data-i18n="bag">Panier</span><span id="bag-count" class="bag-count">0</span></button>
+    </div>
+    <nav class="category-nav shell" aria-label="Catégories de la boutique" data-i18n-aria="categories">
+      <button type="button" data-area="" aria-pressed="true" data-i18n="shopAll">Tous les produits</button>
+      <button type="button" data-area="Skin" aria-pressed="false" data-i18n="skinCare">Soins de la peau</button>
+      <button type="button" data-area="Face" aria-pressed="false" data-i18n="faceCare">Soins du visage</button>
+      <button type="button" data-area="Hair" aria-pressed="false" data-i18n="hairCare">Soins des cheveux</button>
+      <button type="button" id="browse-brands" data-i18n="brands">Marques</button>
+      <button type="button" data-open-rewards data-i18n="rewards">Récompenses</button>
+    </nav>
+  </header>
+  <main id="main" class="shell">
+    <section class="feature-row" aria-label="Découvrir les soins et les récompenses" data-i18n-aria="explore">
+      <article class="feature feature-beauty">
+        <div class="feature-copy"><p class="eyebrow" data-i18n="everyday">Un peu de soin chaque jour</p><h1><span data-i18n="heroLine1">La beauté au cœur</span><br><span data-i18n="heroLine2">de votre quotidien.</span></h1><p data-i18n="heroDescription">Découvrez les essentiels pour votre peau, votre visage et vos cheveux.</p><button type="button" class="pill-button" data-area="Face" data-i18n="shopFace">Voir les soins du visage</button></div>
+        <div class="feature-products" aria-hidden="true"><img class="feature-shampoo" src="/assets/shampoo.png" alt=""><img class="feature-cleanser" src="/assets/cleanser.png" alt=""></div>
+      </article>
+      <article class="feature feature-rewards"><p class="eyebrow" data-i18n="plannedRewards">Récompenses membres</p><h2><span data-i18n="rewardsLine1">Votre beauté.</span><br><span data-i18n="rewardsLine2">Vos récompenses.</span></h2><p class="reward-number"><bdi data-i18n="reward100">100 points</bdi> <span data-i18n="rewardDiscount">= 10 % de réduction</span></p><p data-i18n="chooseReward">Choisissez quand utiliser votre récompense.</p><button type="button" class="pill-button" data-open-rewards data-i18n="howRewards">Comment ça marche</button></article>
+    </section>
+    <section class="catalog-section" aria-labelledby="catalog-heading">
+      <div class="catalog-heading"><div><p class="eyebrow" data-i18n="findEssential">Votre prochain essentiel</p><h2 id="catalog-heading" data-i18n="browseCatalog">Parcourir le catalogue</h2></div><span id="result-count" aria-live="polite"></span></div>
+      <p class="catalog-note" data-i18n="catalogNote">Produits et emballages illustratifs. Commandes locales de démonstration, avec paiement à la livraison.</p>
+      <div class="shop-layout">
+        <aside class="filter-panel" aria-label="Filtres des produits" data-i18n-aria="filters">
+          <form id="filters" role="search"><h3 data-i18n="filterBy">Filtrer par</h3>
+            <label for="brand-filter" data-i18n="brand">Marque</label><select id="brand-filter" name="brand"><option value="" data-i18n="allBrands">Toutes les marques</option><option value="Demo Botanics">Demo Botanics</option><option value="Demo Care">Demo Care</option></select>
+            <label for="area-filter" data-i18n="careArea">Soins personnels</label><select id="area-filter" name="area"><option value="" data-i18n="allAreas">Toutes les zones</option><option value="Face" data-i18n="face">Visage</option><option value="Hair" data-i18n="hair">Cheveux</option><option value="Skin" data-i18n="skin">Peau</option></select>
+            <label for="type-filter" data-i18n="productType">Type de produit</label><select id="type-filter" name="type"><option value="" data-i18n="allTypes">Tous les types</option><option value="Cleanser" data-i18n="cleanser">Nettoyant</option><option value="Shampoo" data-i18n="shampoo">Shampooing</option><option value="Moisturizer" data-i18n="moisturizer">Hydratant</option></select>
+            <button type="submit" class="apply-button" data-i18n="applyFilters">Appliquer les filtres</button><button type="reset" class="text-button clear-button" data-i18n="clearFilters">Effacer les filtres</button>
+          </form>
+          <div class="order-note"><strong data-i18n="smallOrder">Même une petite commande est bienvenue.</strong><p data-i18n="minimum">Minimum de produits après réduction, hors livraison : 10,000 TND.</p><p data-i18n="deliveryPolicy">Livraison : 8,000 TND par commande · offerte dès 100,000 TND de produits après réduction.</p></div>
+        </aside>
+        <div id="catalog" class="product-grid" aria-live="polite" aria-busy="true"></div>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer"><div class="shell footer-inner"><span class="footer-brand"><bdi>SKINSHOP</bdi> <span data-i18n="tagline">BEAUTÉ & SOINS</span></span><p data-i18n="footer">Beauté et soins personnels · Tunisie · TND</p><a href="/order-tracking.html" data-track-link>Suivre ma commande</a><a href="/admin/" data-i18n="administration">Administration</a></div></footer>
+  <p id="cart-status" class="sr-only" aria-live="polite"></p>
+  <dialog id="bag-dialog" class="bag-dialog" aria-labelledby="bag-title">
+    <div class="dialog-heading"><h2 id="bag-title"><span data-i18n="yourBag">Votre panier</span> <bdi id="bag-title-count">(0)</bdi></h2><button id="close-bag" class="icon-button" type="button" aria-label="Fermer le panier" data-i18n-aria="closeBag"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg></button></div>
+    <p class="hint" data-i18n="bagHint">Minimum de produits après réduction, hors livraison : 10,000 TND. Livraison dans toute la Tunisie. Les délais d’approvisionnement sont estimatifs.</p>
+    <div id="cart"></div>
+    <section id="bag-rewards" class="bag-rewards"><p id="bag-wallet-summary" class="hint"></p><label class="reward-checkbox" for="activate-reward"><input id="activate-reward" type="checkbox"><span data-i18n="applyReward">Utiliser 100 points pour une réduction de 10 %</span></label><p id="bag-reward-hint" class="hint"></p><button id="bag-open-account" type="button" class="text-button" data-i18n="signInRewards">Se connecter pour les récompenses</button></section>
+    <div class="bag-summary"><span data-i18n="subtotal">Sous-total des produits</span><bdi><strong id="bag-subtotal" dir="ltr">0,000 TND</strong></bdi></div>
+    <div id="bag-discount-row" class="bag-delivery" hidden><span data-i18n="discount">Réduction</span><bdi><strong id="bag-discount" dir="ltr">0,000 TND</strong></bdi></div>
+    <div class="bag-delivery"><span data-i18n="delivery">Livraison</span><bdi><strong id="bag-delivery">—</strong></bdi></div>
+    <p class="hint delivery-policy" data-i18n="deliveryPolicy">Livraison : 8,000 TND par commande · offerte dès 100,000 TND de produits après réduction.</p>
+    <div class="bag-summary bag-total"><span data-i18n="total">Total avec livraison</span><bdi><strong id="bag-total" dir="ltr">0,000 TND</strong></bdi></div>
+    <p id="bag-summary-status" class="hint" aria-live="polite"></p>
+    <button id="quote" class="pill-button quote-button" type="button" data-i18n="calculateQuote">Calculer le total</button><p id="message" aria-live="polite"></p>
+    <button id="continue-checkout" class="pill-button quote-button" type="button" hidden data-i18n="continueGuest">Continuer sans compte</button>
+    <p class="bag-notice" data-i18n="bagNotice">Commande locale de démonstration. Paiement en espèces à la livraison. Aucun paiement en ligne.</p>
+  </dialog>
+  <dialog id="checkout-dialog" class="checkout-dialog" aria-labelledby="checkout-title">
+    <div class="dialog-heading"><div><p id="checkout-identity" class="eyebrow">Commande sans compte</p><h2 id="checkout-title" data-i18n="deliveryDetails" tabindex="-1">Vos coordonnées de livraison</h2></div><button id="close-checkout" class="icon-button" type="button" aria-label="Fermer la commande" data-i18n-aria="closeCheckout"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg></button></div>
+    <div class="checkout-language language-picker"><label for="checkout-language" data-i18n="language">Langue</label><select id="checkout-language"><option value="fr" lang="fr">Français</option><option value="ar" lang="ar">العربية</option><option value="en" lang="en">English</option></select></div>
+    <ol class="checkout-steps" aria-label="Étapes de la commande" data-i18n-aria="checkoutSteps"><li id="checkout-step-details" aria-current="step"><span>1</span><b data-i18n="detailsStep">Coordonnées</b></li><li id="checkout-step-review"><span>2</span><b data-i18n="reviewStep">Vérification</b></li><li id="checkout-step-done"><span>3</span><b data-i18n="confirmationStep">Confirmation</b></li></ol>
+    <p id="checkout-message" class="checkout-message" role="status" aria-live="polite" tabindex="-1"></p>
+    <button id="checkout-sign-in" class="text-button" type="button" hidden data-i18n="signInSameAccount">Se reconnecter au compte de cette commande</button>
+    <section id="checkout-details">
+      <p class="hint" data-i18n="checkoutDetailsHint">Livraison dans toute la Tunisie. Tous les champs sont obligatoires.</p>
+      <form id="checkout-form" class="checkout-form" novalidate>
+        <div class="checkout-fields">
+          <label for="checkout-first-name"><span data-i18n="firstName">Prénom</span><input id="checkout-first-name" name="firstName" autocomplete="given-name" required maxlength="100" dir="auto"></label>
+          <label for="checkout-last-name"><span data-i18n="lastName">Nom</span><input id="checkout-last-name" name="lastName" autocomplete="family-name" required maxlength="100" dir="auto"></label>
+          <label for="checkout-email"><span data-i18n="email">E-mail</span><input id="checkout-email" name="email" type="email" autocomplete="email" required maxlength="254" dir="ltr"></label>
+          <label for="checkout-phone"><span data-i18n="phone">Téléphone</span><input id="checkout-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" required maxlength="30" placeholder="+216 20 123 456" dir="ltr" aria-describedby="checkout-phone-hint"><small id="checkout-phone-hint" data-i18n="phoneHint">Numéro tunisien à 8 chiffres, avec ou sans +216.</small></label>
+          <label class="checkout-wide" for="checkout-address"><span data-i18n="address">Adresse de livraison</span><textarea id="checkout-address" name="address" autocomplete="street-address" required maxlength="500" rows="2" dir="auto"></textarea></label>
+          <label class="checkout-wide" for="checkout-city"><span data-i18n="city">Ville / localité</span><input id="checkout-city" name="city" autocomplete="address-level2" required maxlength="100" dir="auto"></label>
+        </div>
+        <div class="checkout-actions"><button id="checkout-back-bag" class="text-button" type="button" data-i18n="backToBag">Retour au panier</button><button id="checkout-review" class="pill-button" type="submit" data-i18n="reviewOrder">Vérifier ma commande</button></div>
+      </form>
+    </section>
+    <section id="checkout-review-section" hidden>
+      <div class="checkout-review-grid"><div><h3 data-i18n="deliverTo">Livraison à</h3><div id="checkout-contact-summary" class="checkout-contact-summary"></div><button id="checkout-edit-details" class="text-button" type="button" data-i18n="editDetails">Modifier les coordonnées</button></div><div class="checkout-payment"><h3 data-i18n="paymentMethod">Mode de paiement</h3><p class="payment-badge" data-i18n="cashOnDelivery">Espèces à la livraison</p><p class="hint" data-i18n="cashHint">Vous paierez le total lors de la livraison. Aucun paiement n’est prélevé maintenant.</p></div></div>
+      <h3 data-i18n="orderSummary">Votre commande</h3><div id="checkout-items" class="checkout-items"></div>
+      <div id="checkout-totals" class="checkout-totals"></div>
+      <p class="checkout-sourcing" data-i18n="sourcingNotice">Nous vérifions la disponibilité des produits dans les 2 jours. La commande reste en attente d’approvisionnement. Les délais d’expédition sont estimatifs.</p>
+      <p class="hint" data-i18n="bagNotice">Commande locale de démonstration. Paiement en espèces à la livraison. Aucun paiement en ligne.</p>
+      <div class="checkout-actions"><button id="checkout-back-details" class="text-button" type="button" data-i18n="backToDetails">Retour aux coordonnées</button><button id="confirm-order" class="pill-button" type="button" data-i18n="confirmCashOrder">Confirmer avec paiement à la livraison</button></div>
+    </section>
+    <section id="checkout-recovery" class="checkout-recovery" hidden><p id="checkout-recovery-note"></p><button id="recover-order" class="pill-button" type="button" data-i18n="checkOrderStatus">Vérifier l’état de la commande</button></section>
+    <section id="checkout-confirmation" class="checkout-confirmation" hidden>
+      <div class="confirmation-icon" aria-hidden="true">✓</div><h3 data-i18n="orderReceived">Commande enregistrée</h3><p data-i18n="orderReference">Référence de commande</p><bdi id="receipt-reference" class="receipt-reference" dir="ltr"></bdi>
+      <p class="receipt-status" data-i18n="awaitingSourcing">En attente d’approvisionnement</p><div id="receipt-items" class="checkout-items"></div><div id="receipt-totals" class="checkout-totals"></div><a id="receipt-tracking" class="text-button" data-track-link href="/order-tracking.html">Suivre ma commande</a>
+      <p class="receipt-pay"><span data-i18n="payOnDelivery">À payer à la livraison</span><bdi id="receipt-amount" dir="ltr"></bdi></p><p class="hint" data-i18n="receiptHint">Conservez cette référence. La disponibilité doit encore être vérifiée. Aucun paiement n’a été prélevé.</p><button id="receipt-close" class="pill-button" type="button" data-i18n="continueShopping">Continuer mes achats</button>
+    </section>
+  </dialog>
+  <dialog id="rewards-dialog" class="rewards-dialog" aria-labelledby="rewards-title"><div class="dialog-heading"><h2 id="rewards-title" data-i18n="rewardsTitle">Vos récompenses, à votre rythme.</h2><button id="close-rewards" class="icon-button" type="button" aria-label="Fermer les récompenses" data-i18n-aria="closeRewards"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg></button></div><p class="eyebrow" data-i18n="plannedAccount">Avantage de votre compte</p><p data-i18n="rewardsDescription">Les clients ayant un compte gagnent 1 point par TND dépensé. À partir de 100 points, ils peuvent choisir une réduction de 10 % sur leur prochaine commande.</p><div class="reward-example"><bdi data-i18n="example124">124 points</bdi><bdi data-i18n="exampleCost">− 100 points</bdi><strong data-i18n="exampleLeft">24 points restants</strong></div><p data-i18n="rewardsOptional">La récompense est facultative. Vous pouvez continuer à cumuler des points et l’utiliser plus tard.</p><p class="hint" data-i18n="rewardsHint">Créez un compte pour retrouver vos commandes et vos points. Activez votre réduction au panier lorsque vous disposez de 100 points.</p></dialog>
+  <dialog id="account-dialog" class="account-dialog" aria-labelledby="account-title">
+    <div class="dialog-heading"><h2 id="account-title" data-i18n="myAccount" tabindex="-1">Mon compte</h2><button id="close-account" class="icon-button" type="button" data-i18n-aria="closeAccount" aria-label="Fermer le compte"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg></button></div>
+    <div class="account-language language-picker"><label for="account-language" data-i18n="language">Langue</label><select id="account-language"><option value="fr" lang="fr">Français</option><option value="ar" lang="ar">العربية</option><option value="en" lang="en">English</option></select></div>
+    <p id="account-message" class="checkout-message" role="status" aria-live="polite" hidden tabindex="-1"></p>
+    <section id="account-access">
+      <div class="account-access-tabs"><button id="account-login-tab" type="button" data-i18n="signIn">Se connecter</button><button id="account-register-tab" type="button" data-i18n="createAccount">Créer un compte</button></div>
+      <form id="account-form" novalidate><div class="checkout-fields">
+        <label id="account-first-name-label" for="account-first-name" hidden><span data-i18n="firstName">Prénom</span><input id="account-first-name" name="firstName" maxlength="100" autocomplete="given-name" dir="auto"></label>
+        <label id="account-last-name-label" for="account-last-name" hidden><span data-i18n="lastName">Nom</span><input id="account-last-name" name="lastName" maxlength="100" autocomplete="family-name" dir="auto"></label>
+        <label class="checkout-wide" for="account-email"><span data-i18n="email">E-mail</span><input id="account-email" name="email" type="email" required maxlength="254" autocomplete="username" dir="ltr"></label>
+        <label id="account-password-label" class="checkout-wide" for="account-password"><span data-i18n="password">Mot de passe</span><input id="account-password" name="password" type="password" required minlength="14" maxlength="128" autocomplete="current-password" dir="ltr" aria-describedby="account-password-hint"><small id="account-password-hint" data-i18n="passwordHint">14 à 128 caractères pour créer votre compte.</small></label>
+      </div><button id="account-submit" class="pill-button account-submit" type="submit" data-i18n="signIn">Se connecter</button></form>
+      <p id="account-forgot-hint" class="hint" hidden data-i18n="forgotPasswordHint">Saisissez votre e-mail pour demander un lien de réinitialisation.</p>
+      <button id="account-forgot" class="text-button" type="button" data-i18n="forgotPassword">Mot de passe oublié ?</button>
+      <button id="account-back-login" class="text-button" type="button" hidden data-i18n="backToSignIn">Retour à la connexion</button>
+      <p class="hint" data-i18n="accountPilotHint">Les messages de test sont enregistrés dans une boîte locale privée. L’envoi d’e-mails externes n’est pas encore connecté.</p>
+    </section>
+    <section id="account-profile" hidden>
+      <p class="account-welcome" id="account-welcome"></p><p id="account-profile-email" class="hint" dir="ltr"></p>
+      <section id="account-verification" class="verification-panel" hidden aria-labelledby="account-verification-title">
+        <h3 id="account-verification-title" data-i18n="verificationTitle">Vérifiez votre adresse e-mail</h3>
+        <p data-i18n="verificationRequired">Vérifiez votre e-mail avant d’accéder à vos commandes, à vos points et à la commande avec compte.</p>
+        <p class="hint" data-i18n="verificationGuestHint">Vous pouvez aussi vous déconnecter pour commander sans compte.</p>
+        <div class="verification-actions"><button id="account-resend-verification" class="pill-button" type="button" data-i18n="resendVerification">Renvoyer le lien</button><button id="account-refresh-verification" class="text-button" type="button" data-i18n="refreshVerification">J’ai vérifié mon e-mail</button></div>
+        <p class="hint" data-i18n="accountPilotHint">Les messages de test sont enregistrés dans une boîte locale privée. L’envoi d’e-mails externes n’est pas encore connecté.</p>
+      </section>
+      <div id="account-member-content">
+      <section class="wallet-panel" aria-labelledby="wallet-title"><h3 id="wallet-title" data-i18n="myRewards">Mes récompenses</h3><p class="wallet-balance" id="wallet-balance"></p><p class="hint" data-i18n="earningRule">Les points sont ajoutés après livraison et paiement : produits après réduction, hors livraison, arrondis au point le plus proche (28,500 TND = 29 points).</p><p class="hint" data-i18n="redemptionRule">Utilisez 100 points pour 10 % de réduction sur les produits. Vous choisissez l’activation au panier ; les points sont déduits à la commande et restitués en cas d’annulation complète.</p><p id="wallet-debt-note" class="hint" hidden data-i18n="pointsDebt">Votre solde peut être négatif après remboursement. Les prochains points gagnés le reconstitueront.</p></section>
+      <div class="account-section-heading"><h3 data-i18n="myOrders">Mes commandes</h3><button id="account-refresh" type="button" class="text-button" data-i18n="refreshAccount">Actualiser</button></div>
+      <p id="account-data-status" class="hint" aria-live="polite"></p><div id="account-orders" class="account-orders"></div>
+      <h3 data-i18n="pointsHistory">Historique des points</h3><div id="wallet-entries" class="wallet-entries"></div>
+      <p class="hint" data-i18n="accountOrdersHint">Seules les commandes passées pendant votre connexion figurent ici. Les anciennes commandes sans compte ne sont pas automatiquement rattachées.</p>
+      </div>
+      <button id="account-logout" class="text-button" type="button" data-i18n="signOut">Se déconnecter</button>
+    </section>
+  </dialog>
+</body>
+</html>
+

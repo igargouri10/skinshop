@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="fr" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>SkinShop · Administration</title>
+  <link rel="stylesheet" href="/admin/admin.css">
+  <script type="module" src="/admin.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main" data-i18n="skip">Passer au contenu</a>
+  <header class="topbar">
+    <a class="brand" href="/admin/" aria-label="SkinShop"><strong>SKINSHOP</strong><span data-i18n="tagline">ESPACE ADMINISTRATION</span></a>
+    <div class="header-actions">
+      <label class="language-control"><span data-i18n="language">Langue</span><select id="admin-language" aria-label="Langue"><option value="fr">Français</option><option value="ar">العربية</option><option value="en">English</option></select></label>
+      <a class="shop-link" href="/" data-i18n="shop">Voir la boutique</a>
+      <button id="logout" class="quiet" type="button" data-i18n="logout" hidden>Se déconnecter</button>
+    </div>
+  </header>
+  <main id="main" tabindex="-1">
+    <section id="login-panel" class="login-panel">
+      <div class="login-intro"><span class="eyebrow">SKINSHOP</span><h1 data-i18n="loginTitle">Bienvenue dans votre espace</h1><p data-i18n="loginDescription">Connectez-vous avec votre compte administrateur pour gérer la boutique.</p><div class="privacy-note"><span class="shield" aria-hidden="true">✓</span><p data-i18n="loginNote">Les coordonnées bancaires des clients ne sont ni collectées ni affichées dans cet espace.</p></div></div>
+      <form id="login-form" class="login-form" method="post" action="/api/admin/login">
+        <label for="login-email" data-i18n="email">E-mail</label><input id="login-email" name="email" type="email" autocomplete="username" maxlength="254" required dir="ltr">
+        <label for="login-password" data-i18n="password">Mot de passe</label><input id="login-password" name="password" type="password" autocomplete="current-password" maxlength="128" required>
+        <p id="login-error" class="error" role="alert"></p>
+        <button id="login-button" class="primary" type="submit" data-i18n="signIn">Se connecter</button>
+      </form>
+    </section>
+    <div id="workspace" class="workspace" hidden>
+      <aside class="sidebar"><nav id="admin-nav" aria-label="Navigation de l’administration" data-i18n-aria="navigation">
+        <button type="button" data-view="overview" class="nav-button" aria-current="page"><span class="nav-symbol" aria-hidden="true">◫</span><span data-i18n="overview">Vue d’ensemble</span></button>
+        <button type="button" data-view="products" class="nav-button"><span class="nav-symbol" aria-hidden="true">▤</span><span data-i18n="products">Produits</span></button>
+        <button type="button" data-view="orders" class="nav-button"><span class="nav-symbol" aria-hidden="true">▣</span><span data-i18n="orders">Commandes</span></button>
+        <button type="button" data-view="users" class="nav-button"><span class="nav-symbol" aria-hidden="true">♙</span><span data-i18n="users">Utilisateurs</span></button>
+        <button type="button" data-view="reviews" class="nav-button"><span class="nav-symbol" aria-hidden="true">☆</span><span data-i18n="reviews">Avis</span></button>
+      </nav><div class="sidebar-foot"><span id="staff-email" dir="ltr"></span><p data-i18n="financialPrivacy">Aucune donnée de carte, de compte bancaire ou de portefeuille n’est accessible ici.</p></div></aside>
+      <section id="content" class="content" aria-live="polite"></section>
+    </div>
+  </main>
+  <p id="toast" class="toast" role="status" hidden></p>
+  <dialog id="editor" aria-labelledby="editor-title">
+    <form id="editor-form" method="post" action="/admin/">
+      <div class="dialog-header"><h2 id="editor-title"></h2><button id="editor-close" type="button" class="icon-button" aria-label="Fermer" data-i18n-aria="close">×</button></div>
+      <div id="editor-fields" class="editor-fields"></div>
+      <p id="editor-error" class="error" role="alert"></p>
+      <div class="dialog-footer"><button id="editor-cancel" type="button" class="secondary" data-i18n="cancel">Annuler</button><button id="editor-save" type="submit" class="primary" data-i18n="save">Enregistrer</button></div>
+    </form>
+  </dialog>
+  <dialog id="archive-dialog" class="small-dialog" aria-labelledby="archive-title">
+    <form id="archive-form" method="post" action="/admin/"><div class="dialog-header"><h2 id="archive-title" data-i18n="confirmArchive">Archiver cet élément ?</h2><button id="archive-close" type="button" class="icon-button" data-i18n-aria="close" aria-label="Fermer">×</button></div><p id="archive-name" class="archive-name"></p><p id="archive-description"></p><p id="archive-error" class="error" role="alert"></p><div class="dialog-footer"><button id="archive-cancel" class="secondary" type="button" data-i18n="cancel">Annuler</button><button id="archive-confirm" class="primary" type="submit" data-i18n="archive">Archiver</button></div></form>
+  </dialog>
+  <dialog id="fulfillment-dialog" class="fulfillment-dialog" aria-labelledby="fulfillment-title">
+    <div class="dialog-header"><h2 id="fulfillment-title"></h2><button id="fulfillment-close" type="button" class="icon-button" aria-label="Fermer" data-i18n-aria="close">×</button></div>
+    <div id="fulfillment-content" class="fulfillment-content"></div>
+    <p id="fulfillment-error" class="error" role="alert"></p>
+    <div class="dialog-footer"><button id="fulfillment-reload" type="button" class="secondary" data-i18n="reload">Actualiser</button><button id="fulfillment-done" type="button" class="primary" data-i18n="close">Fermer</button></div>
+  </dialog>
+</body>
+</html>

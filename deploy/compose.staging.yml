@@ -1,0 +1,71 @@
+name: skinshop-staging
+services:
+  api:
+    image: ${SKINSHOP_IMAGE:?Set a reviewed image tag or digest}
+    environment:
+      ASPNETCORE_ENVIRONMENT: Staging
+      SkinShop__PublicBaseUrl: https://${PUBLIC_HOST:?Set the staging host}
+      AllowedHosts: ${PUBLIC_HOST}
+      SkinShop__AccountMailMode: resend
+      SkinShop__MailFrom: ${MAIL_FROM:?Set the verified sender}
+      SkinShop__TrustedProxies: ${TRUSTED_PROXY_IPS:?Set explicit ingress proxy IP addresses}
+      SkinShop__DataProtectionCertificatePath: /run/secrets/key-encryption.pfx
+    secrets:
+      - source: database-connection
+        target: ConnectionStrings__SkinShop
+      - source: resend-key
+        target: SkinShop__ResendApiKey
+      - source: key-encryption
+        target: key-encryption.pfx
+      - source: certificate-password
+        target: SkinShop__DataProtectionCertificatePassword
+    ports:
+      - "127.0.0.1:5082:8080"
+    volumes:
+      - authentication-keys:/var/lib/skinshop/keys
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped
+  migrate:
+    profiles: [setup]
+    image: ${SKINSHOP_IMAGE}
+    command: [--migrate]
+    environment:
+      ASPNETCORE_ENVIRONMENT: Staging
+    secrets:
+      - source: migration-connection
+        target: ConnectionStrings__SkinShop
+    read_only: true
+    tmpfs: [/tmp]
+  bootstrap:
+    profiles: [setup]
+    image: ${SKINSHOP_IMAGE}
+    command: [--bootstrap-admin]
+    environment:
+      ASPNETCORE_ENVIRONMENT: Staging
+      SkinShop__AdminEmail: ${ADMIN_EMAIL:?Set the initial administrator email}
+    secrets:
+      - source: database-connection
+        target: ConnectionStrings__SkinShop
+      - source: bootstrap-password
+        target: SkinShop__AdminPassword
+    read_only: true
+    tmpfs: [/tmp]
+volumes:
+  authentication-keys:
+secrets:
+  database-connection:
+    file: ./secrets/runtime-connection.txt
+  migration-connection:
+    file: ./secrets/migration-connection.txt
+  resend-key:
+    file: ./secrets/resend-key.txt
+  key-encryption:
+    file: ./secrets/key-encryption.pfx
+  certificate-password:
+    file: ./secrets/certificate-password.txt
+  bootstrap-password:
+    file: ./secrets/bootstrap-password.txt
