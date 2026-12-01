@@ -1,0 +1,18 @@
+version: 2
+updates:
+  - package-ecosystem: nuget
+    directory: "/src/SkinShop.Api"
+    schedule:
+      interval: weekly
+  - package-ecosystem: nuget
+    directory: "/src/SkinShop.Domain"
+    schedule:
+      interval: weekly
+  - package-ecosystem: npm
+    directory: "/"
+    schedule:
+      interval: weekly
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly

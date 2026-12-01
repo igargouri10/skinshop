@@ -50,7 +50,10 @@ builder.Services.AddSingleton<IAccountMailDelivery, AccountMailDelivery>();
 builder.Services.AddHttpClient("account-mail", client => { client.Timeout = TimeSpan.FromSeconds(15); client.MaxResponseContentBufferSize = 16_384; })
     .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false, PooledConnectionLifetime = TimeSpan.FromMinutes(5) });
 builder.Services.AddSingleton<AccountSecurityStore>();
+builder.Services.AddMemoryCache();
+builder.Services.AddSingleton<LoginThrottle>();
 builder.Services.AddHostedService<AccountMailWorker>();
+builder.Services.AddHsts(options => { options.MaxAge = TimeSpan.FromDays(365); options.IncludeSubDomains = true; });
 builder.Services.AddAntiforgery(options =>
 {
     options.HeaderName = "X-CSRF-TOKEN";
@@ -108,6 +111,9 @@ app.Use(async (context, next) =>
 {
     context.Response.Headers.XContentTypeOptions = "nosniff";
     context.Response.Headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
+    context.Response.Headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()";
+    context.Response.Headers["Cross-Origin-Opener-Policy"] = "same-origin";
+    context.Response.Headers.XFrameOptions = "DENY";
     if (context.Request.Path == "/account-action.html" || context.Request.Path == "/order-tracking.html")
     {
         context.Response.Headers["Referrer-Policy"] = "no-referrer";
@@ -122,7 +128,10 @@ app.Use(async (context, next) =>
     catch (PostgresException error) when (error.SqlState == PostgresErrorCodes.UniqueViolation)
     { context.Response.StatusCode = 409; await context.Response.WriteAsJsonAsync(new { code = "duplicate_record" }); }
     catch (Exception error) when (error is NpgsqlException or InvalidOperationException or OverflowException)
-    { context.Response.StatusCode = 503; await context.Response.WriteAsJsonAsync(new { code = "service_unavailable" }); }
+    {
+        context.RequestServices.GetRequiredService<ILogger<Program>>().LogError(error, "Request failed with a service error; returning 503.");
+        context.Response.StatusCode = 503; await context.Response.WriteAsJsonAsync(new { code = "service_unavailable" });
+    }
 });
 app.UseRateLimiter();
 app.UseAuthentication(); app.UseAuthorization();
@@ -131,7 +140,7 @@ app.UseStaticFiles();
 app.MapAdminEndpoints();
 app.MapCheckoutEndpoints();
 app.MapAccountEndpoints();
-app.MapGet("/health/live", () => Results.Ok(new { status = "ok", stage = "prototype" }));
+app.MapGet("/health/live", () => Results.Ok(new { status = "ok" }));
 app.MapGet("/health/ready", ProductionHosting.ReadyAsync);
 app.MapGet("/api/catalog", async (string? q, string? brand, string? area, string? type, string? lang, AdminStore store) =>
 {
@@ -171,7 +180,7 @@ app.MapPost("/api/quotes", async (QuoteRequest request, HttpContext context, Adm
         return Results.Ok(new { quote, items = pricedItems, currency = "TND", shippingConfigured = true, deliveryIncluded = false,
             deliveryPolicy = new { fixedFeeMillimes = CommerceRules.FixedDeliveryMillimes,
                 freeShippingThresholdMillimes = CommerceRules.FreeDeliveryThresholdMillimes,
-                thresholdBasis = "net_merchandise_after_discount", pricingPolicyVersion = ProductPricing.PolicyVersion }, stage = "prototype" });
+                thresholdBasis = "net_merchandise_after_discount", pricingPolicyVersion = ProductPricing.PolicyVersion } });
     }
     catch (RuleViolation e) { return Results.UnprocessableEntity(new { code = e.Code, message = e.Message }); }
     catch (OverflowException) { return Results.BadRequest(new { code = "amount_overflow", message = "Cart amount is too large." }); }

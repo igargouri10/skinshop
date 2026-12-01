@@ -51,3 +51,34 @@ jobs:
         env:
           SKINSHOP_CONTAINER_IMAGE: skinshop:verification
         run: node tests/container-smoke.mjs
+  supply-chain:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.14.1
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.401
+      - name: NuGet vulnerability audit (direct and transitive)
+        run: |
+          # "dotnet list package --vulnerable" exits 0 even with findings, so fail on its report text.
+          status=0
+          for project in src/SkinShop.Api src/SkinShop.Domain tests/SkinShop.Domain.Tests tests/SkinShop.Deployment.Tests; do
+            dotnet restore "$project" --configfile NuGet.Config
+            dotnet list "$project" package --vulnerable --include-transitive 2>&1 | tee audit.txt
+            if grep -q "has the following vulnerable packages" audit.txt; then status=1; fi
+          done
+          exit $status
+      - name: npm audit (production dependencies)
+        run: npm audit --omit=dev --audit-level=high
+      - name: gitleaks
+        env:
+          GITLEAKS_VERSION: 8.30.0
+        run: |
+          curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" | tar -xz gitleaks
+          ./gitleaks detect --source . --redact --verbose

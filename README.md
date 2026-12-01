@@ -1,5 +1,28 @@
 # SkinShop — software engineering project
 
+**Summary**
+
+- **Problem:** a Tunisia-only beauty and personal care shop needs a storefront, cash-on-delivery checkout, customer accounts with rewards, and a staff admin to run orders.
+- **Stack:** TypeScript frontend (`web/`), ASP.NET Core API (`src/SkinShop.Api`), PostgreSQL via Npgsql, optional Resend email, Docker/Compose staging package.
+- **Server-side price recompute:** the client never sets prices; quotes and orders are priced on the server from active database products.
+- **Idempotent checkout:** retried placement requests do not create duplicate orders; rewards are deducted in the same transaction as acceptance.
+- **CSRF protection:** antiforgery tokens on staff and checkout mutations, with separate strict same-site cookies for customers and staff.
+- **Rate limits:** per-IP limits on login, account, mail and checkout routes, plus a per-account failed-login lockout.
+- **Status:** a local PostgreSQL-backed pilot and staging package, not a commercial launch (see below).
+
+```mermaid
+flowchart LR
+    Browser["Browser<br/>TypeScript frontend"] -->|HTTPS JSON + CSRF| API["ASP.NET Core API<br/>SkinShop.Api"]
+    API -->|Npgsql| DB[("PostgreSQL")]
+    API -->|durable outbox| Worker["Mail worker<br/>(hosted service)"]
+    Worker -->|Resend API or local inbox| Mail["Account email"]
+    Worker --> DB
+    subgraph Deploy["Docker / Compose deployment"]
+        API
+        Worker
+    end
+```
+
 This workspace starts the development lifecycle for a Tunisia-only beauty and personal care shop. Confirmed choices: **TypeScript frontend, ASP.NET Core backend, PostgreSQL, TND, French as the default language with Arabic and English options, optional 10% rewards costing 100 points** (124 available points become 24 at checkout). Delivery is **8.000 TND separately charged once per order**, free for orders of **100.000 TND or more**. The current interpretation checks that free-delivery threshold on merchandise after discounts, pending confirmation. The **10.000 TND minimum is confirmed after discounts**, excluding delivery. Nationwide coverage, a two-day sourcing limit, 28.500 TND → 29 points, restoration of redeemed points on full cancellation and removal of refunded earned points are recorded in [business policy decisions](docs/14-business-policy-decisions.md).
 
 The current deliverable is a **planning/design foundation plus a local PostgreSQL-backed storefront and admin pilot**, not a commercial launch. The storefront supports discovery, quantities, guest/account COD checkout and transactional rewards. Customers verify their email, recover access and view their own orders/points. Staff manage users/products/orders and staff-entered reviews through protected versioned operations. Item sourcing, partial cancellation, protected customer agreement, external reimbursement records and signed refund-point adjustments now have a local workflow. Verification/recovery messages use a private local inbox in Development; a Resend adapter and Docker staging package are prepared. French, Arabic RTL and English are supported. Online payments, live email/provider validation, customer return requests and commercial release controls remain open.
@@ -32,6 +55,16 @@ The current deliverable is a **planning/design foundation plus a local PostgreSQ
 
 Mermaid diagrams cover the proposed full platform and current runtime boundary. The 29-table ER diagram and `001` SQL remain the wider normalized commerce draft. The smaller `002` runtime schema supports this management pilot; a reviewed migration must integrate the full checkout/payment/loyalty/return model before commercial use.
 
+## Tests & CI
+
+[`.github/workflows/verify.yml`](.github/workflows/verify.yml) runs on every push and pull request:
+
+- **application (Windows):** `scripts/verify.ps1`: locked `npm ci`, TypeScript check and build, localization checks, the C# domain check suite, a locked API restore/build, the embedded-PostgreSQL schema checks, the API smoke suites against a disposable PostgreSQL database, and published Production-mode checks. The staged release is uploaded as an artifact.
+- **container (Ubuntu):** builds the pinned Linux Docker image, validates the staging Compose file and runs `tests/container-smoke.mjs` (Linux startup and isolated database end to end).
+- **supply-chain (Ubuntu):** `dotnet list package --vulnerable --include-transitive` (fails on findings), `npm audit --omit=dev --audit-level=high` and gitleaks secret scanning.
+
+Dependabot proposes weekly NuGet, npm and GitHub Actions updates. Detailed results and limits are in the [test report](docs/05-testing.md); deployment is covered in [staging release](docs/19-staging-release.md) and [deployment and maintenance](docs/06-deployment-maintenance.md).
+
 ## Run locally on Windows
 
 Required: Node.js 24 (tested with 24.14.1), npm, .NET SDK **10.0.401**, and PostgreSQL. An ignored SDK is available in `.tooling/dotnet`; scripts use it if present and otherwise use `dotnet` from PATH. The local setup script provisions pinned PostgreSQL 18.6 binaries/data under `.tooling`, restricted to loopback. These tools and local data are not committed or system-wide installations.
@@ -50,6 +83,20 @@ The generated administrator email/password and database configuration are in ign
 ```
 
 This builds the web/API, runs the executable C# domain check suite, tests the normalized draft with embedded PostgreSQL and exercises a temporary API against a disposable real PostgreSQL database. `npm.cmd run test:api` includes **37 public checks, 62 admin groups, 28 guest groups, 30 account/reward groups, 23 verification/recovery groups and 24 sourcing/refund groups**, with historical-price preservation and controlled API restarts. Six localization checks include account action and order-tracking pages. Results are in [the test report](docs/05-testing.md). Tests use synthetic credentials and separate private inboxes; they must not run against live data. The C# suite remains a console assertion runner; standard `dotnet test` discovery is not configured yet.
+
+### Run on macOS or Linux
+
+The helper scripts are PowerShell and provision tooling under `.tooling`. With PowerShell 7 (`pwsh`) they may work, but this is untested. Without them, run the steps manually. Required: Node.js 24, .NET SDK 10.0.401 and a PostgreSQL server you control (use a disposable database).
+
+```bash
+npm ci --ignore-scripts
+npm run check:web && npm run build:web && npm run test:i18n && npm run test:schema
+dotnet restore src/SkinShop.Api --configfile NuGet.Config --locked-mode
+dotnet build src/SkinShop.Api --no-restore
+dotnet run --project tests/SkinShop.Domain.Tests
+```
+
+To run the API itself, set `ConnectionStrings__SkinShop`, `SkinShop__AdminEmail`, `SkinShop__AdminPassword` (14 to 128 characters), `SkinShop__DataProtectionPath`, `SkinShop__AccountMailMode=local`, `SkinShop__AccountMailDirectory` (a private folder) and a loopback `SkinShop__PublicBaseUrl`, with `ASPNETCORE_ENVIRONMENT=Development`. Compare with what `scripts/start.ps1` sets. The Linux container path is exercised in CI with `docker build` and `node tests/container-smoke.mjs`.
 
 Public API routes: `GET /api/catalog`, `POST /api/quotes`, `GET /health/live`, plus checkout session/placement/owned receipt/recovery routes described in [guest checkout](docs/15-guest-checkout.md). Catalog and quotes use active database products and server-owned prices. Quotes itemize one separate 8.000 TND delivery fee, waived at the provisional 100.000 TND net-merchandise threshold. Account routes under `/api/account` provide session, register/login/logout, own wallet/ledger and own orders. Customer and staff cookies are separate. Only the authenticated server wallet can authorize an optional reward; checkout checks reviewed identity and deducts points in the same transaction as acceptance. Guest checkout stays available and earns no points. COD is the only implemented payment method.
 
