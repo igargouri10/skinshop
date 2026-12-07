@@ -20,10 +20,12 @@ public static partial class AdminEndpoints
                 id = context.User.FindFirstValue(ClaimTypes.NameIdentifier), email = context.User.FindFirstValue(ClaimTypes.Email), role = context.User.FindFirstValue(ClaimTypes.Role) } : null,
                 csrfToken = antiforgery.GetAndStoreTokens(context).RequestToken });
         });
-        auth.MapPost("/login", async (LoginRequest input, HttpContext context, AdminStore store) =>
+        auth.MapPost("/login", async (LoginRequest input, HttpContext context, AdminStore store, LoginThrottle throttle) =>
         {
             if (input.Email is null || input.Password is null || input.Email.Length > 254 || input.Password.Length > 128)
                 return Results.Json(new { code = "invalid_credentials" }, statusCode: 401);
+            // Same response for every email, existing or not, so lockout does not reveal which accounts exist.
+            if (throttle.IsLockedOut("admin", input.Email)) return Results.Json(new { code = "too_many_attempts" }, statusCode: 429);
             var found = await store.FindAuthAsync(email: input.Email);
             var hasher = new PasswordHasher<UserEntity>();
             var dummy = new UserEntity();
@@ -31,7 +33,11 @@ public static partial class AdminEndpoints
             var verification = hasher.VerifyHashedPassword(found?.User ?? dummy, hash, input.Password);
             if (found is null || found.PasswordHash is null || verification == PasswordVerificationResult.Failed
                 || !found.User.IsActive || found.User.ArchivedAt is not null)
+            {
+                throttle.RecordFailure("admin", input.Email);
                 return Results.Json(new { code = "invalid_credentials" }, statusCode: 401);
+            }
+            throttle.Reset("admin", input.Email);
             var claims = new[] { new Claim(ClaimTypes.NameIdentifier, found.User.Id), new Claim(ClaimTypes.Email, found.User.Email),
                 new Claim(ClaimTypes.Role, found.User.Role), new Claim("auth_version", found.AuthVersion.ToString()) };
             await context.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme,
