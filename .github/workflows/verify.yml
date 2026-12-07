@@ -21,6 +21,16 @@ jobs:
       - name: Verify isolated commerce and published Production release
         shell: pwsh
         run: ./scripts/verify.ps1
+      - name: Show local PostgreSQL logs on failure
+        if: failure()
+        shell: pwsh
+        run: |
+          foreach ($log in 'postgres.stderr.log', 'postgres.stdout.log') {
+            $path = Join-Path '.tooling' $log
+            Write-Output "::group::$log"
+            if (Test-Path -LiteralPath $path) { Get-Content -LiteralPath $path } else { Write-Output "$log not found" }
+            Write-Output '::endgroup::'
+          }
       - uses: actions/upload-artifact@v4
         with:
           name: reviewed-staging-release
