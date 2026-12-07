@@ -102,6 +102,8 @@ public sealed class AccountSecurityStore(AdminStore admin,
         }
     }
 
+    private const int MaxMailsPerHour = 3;
+
     public async Task QueueTokenAsync(AuthUser auth, string purpose, string? language,
         NpgsqlConnection connection, NpgsqlTransaction transaction, bool cooldown = true)
     {
@@ -111,6 +113,10 @@ public sealed class AccountSecurityStore(AdminStore admin,
             await using var recent = new NpgsqlCommand("SELECT 1 FROM shop_account_tokens WHERE user_id=@user AND purpose=@purpose AND created_at > now()-interval '60 seconds' LIMIT 1", connection, transaction);
             recent.Parameters.AddWithValue("user", auth.User.Id); recent.Parameters.AddWithValue("purpose", purpose);
             if (await recent.ExecuteScalarAsync() is not null) return;
+            // Hourly per-recipient cap across all purposes; silent so the generic response never reveals the account.
+            await using var hourly = new NpgsqlCommand("SELECT count(*) FROM shop_account_tokens WHERE user_id=@user AND created_at > now()-interval '1 hour'", connection, transaction);
+            hourly.Parameters.AddWithValue("user", auth.User.Id);
+            if (Convert.ToInt64(await hourly.ExecuteScalarAsync()) >= MaxMailsPerHour) return;
         }
         var token = WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32));
         var tokenId = Guid.NewGuid().ToString("N");
