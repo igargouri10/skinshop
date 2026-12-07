@@ -13,7 +13,7 @@
     "test:schema": "node tests/schema-smoke.mjs"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "0.5.8",
+    "@electric-sql/pglite": "0.6.1",
     "typescript": "5.9.3"
   }
 }
