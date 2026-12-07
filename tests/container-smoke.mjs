@@ -43,7 +43,7 @@ async function ownedRemove(kind,name) {
 }
 try {
   await mkdir(directory,{recursive:true});
-  const localDotnet=resolve(root,'.tooling/dotnet/dotnet.exe');
+  const localDotnet=resolve(root,process.platform==='win32'?'.tooling/dotnet/dotnet.exe':'.tooling/dotnet/dotnet');
   const dotnet=process.env.DOTNET_EXE ?? (existsSync(localDotnet)?localDotnet:'dotnet');
   await command(dotnet,[resolve(root,'tests/SkinShop.Deployment.Tests/bin/Debug/net10.0/SkinShop.Deployment.Tests.dll'),'--fixture-certificate'],{...process.env,SKINSHOP_TEST_DIRECTORY:directory});
   const password=randomBytes(32).toString('hex');

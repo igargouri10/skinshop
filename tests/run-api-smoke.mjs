@@ -9,16 +9,16 @@ import { setTimeout } from 'node:timers/promises';
 
 const root = resolve(import.meta.dirname, '..');
 const settingsPath = resolve(root, '.tooling/local-development.json');
-assert.ok(existsSync(settingsPath), 'Run scripts/setup-local.ps1 before the PostgreSQL integration suite.');
+assert.ok(existsSync(settingsPath), 'Run scripts/setup-local.ps1 (Windows) or scripts/setup-local.sh (macOS/Linux) before the PostgreSQL integration suite.');
 const settings = JSON.parse(await readFile(settingsPath, 'utf8'));
 assert.ok(Number.isInteger(settings.databasePort) && settings.databasePort > 0 && settings.databasePort < 65536, 'Invalid local database port.');
 assert.equal(settings.databaseUser, 'skinshop_app', 'The integration service must use the restricted local application role.');
 assert.ok(typeof settings.ownerPassword === 'string' && typeof settings.databasePassword === 'string', 'Local database credentials are missing.');
 
-const localDotnet = resolve(root, '.tooling/dotnet/dotnet.exe');
+const localDotnet = resolve(root, process.platform === 'win32' ? '.tooling/dotnet/dotnet.exe' : '.tooling/dotnet/dotnet');
 const executable = process.env.DOTNET_EXE ?? (existsSync(localDotnet) ? localDotnet : 'dotnet');
 const postgresBin = resolve(root, '.tooling/postgresql/pgsql/bin');
-const tools = Object.fromEntries(['createdb', 'dropdb', 'psql'].map(name => [name, resolve(postgresBin, `${name}.exe`)]));
+const tools = Object.fromEntries(['createdb', 'dropdb', 'psql'].map(name => [name, resolve(postgresBin, process.platform === 'win32' ? `${name}.exe` : name)]));
 for (const path of Object.values(tools)) assert.ok(existsSync(path), 'The pinned local PostgreSQL tools are missing.');
 const base = process.env.BASE_URL ?? 'http://127.0.0.1:5081';
 const url = new URL(base);
