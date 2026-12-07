@@ -32,6 +32,18 @@ The current deliverable is a **planning/design foundation plus a local PostgreSQ
 
 Mermaid diagrams cover the proposed full platform and current runtime boundary. The 29-table ER diagram and `001` SQL remain the wider normalized commerce draft. The smaller `002` runtime schema supports this management pilot; a reviewed migration must integrate the full checkout/payment/loyalty/return model before commercial use.
 
+## Run locally on macOS/Linux
+
+Required: Node.js 24, npm, `curl`, `make` and a C compiler (Xcode Command Line Tools on macOS). Everything else is installed project-locally under the ignored `.tooling/` folder, never system-wide.
+
+```bash
+bash .tooling/dotnet-install.sh --version 10.0.401 --install-dir .tooling/dotnet   # after: curl -fsSL https://dot.net/v1/dotnet-install.sh -o .tooling/dotnet-install.sh
+npm ci --ignore-scripts
+./scripts/start.sh
+```
+
+`scripts/setup-local.sh` mirrors `setup-local.ps1`: it downloads the official PostgreSQL 18.6 source archive, checks its pinned SHA-256, builds it into `.tooling/postgresql/pgsql` (about one minute; no official macOS binary zip exists), creates the random admin/database credentials in `.tooling/local-development.json`, initializes the cluster and listens on 127.0.0.1 only. `scripts/start.sh` uses the same environment variable names as `start.ps1` and serves http://127.0.0.1:5080/. Stop the database with `.tooling/postgresql/pgsql/bin/pg_ctl -D .tooling/postgres-data stop`. `npm run test:api` works unchanged after setup.
+
 ## Run locally on Windows
 
 Required: Node.js 24 (tested with 24.14.1), npm, .NET SDK **10.0.401**, and PostgreSQL. An ignored SDK is available in `.tooling/dotnet`; scripts use it if present and otherwise use `dotnet` from PATH. The local setup script provisions pinned PostgreSQL 18.6 binaries/data under `.tooling`, restricted to loopback. These tools and local data are not committed or system-wide installations.
