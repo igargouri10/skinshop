@@ -25,7 +25,7 @@ jobs:
         if: failure()
         shell: pwsh
         run: |
-          foreach ($log in 'postgres.stderr.log', 'postgres.stdout.log') {
+          foreach ($log in 'postgres.stderr.log', 'pg_ctl.stdout.log', 'pg_ctl.stderr.log') {
             $path = Join-Path '.tooling' $log
             Write-Output "::group::$log"
             if (Test-Path -LiteralPath $path) { Get-Content -LiteralPath $path } else { Write-Output "$log not found" }
