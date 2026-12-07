@@ -31,7 +31,7 @@ jobs:
             if (Test-Path -LiteralPath $path) { Get-Content -LiteralPath $path } else { Write-Output "$log not found" }
             Write-Output '::endgroup::'
           }
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: reviewed-staging-release
           path: .tooling/releases/**
