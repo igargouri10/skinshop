@@ -1,5 +1,7 @@
 # SkinShop — software engineering project
 
+> **Status: pilot, not a live store.** It runs locally with synthetic data. Cash on delivery is the only payment method. Online payments, live email delivery, returns, hosting and production security, load and backup checks are still open. See [Testing](docs/05-testing.md) for what is verified.
+
 **Summary**
 
 - **Problem:** a Tunisia-only beauty and personal care shop needs a storefront, cash-on-delivery checkout, customer accounts with rewards, and a staff admin to run orders.
