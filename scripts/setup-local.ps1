@@ -54,8 +54,9 @@ if ($LASTEXITCODE -ne 0) {
   # postgres.exe refuses to run with administrative permissions (the CI runner account is an administrator);
   # pg_ctl starts it with a restricted token, which is the supported way to launch the server on Windows.
   $postgresLog = Join-Path $toolingRoot 'postgres.stderr.log'
-  & (Join-Path $postgresBin 'pg_ctl.exe') start -w -t 30 -D $databaseData -l $postgresLog -o "-h 127.0.0.1 -p $($settings.databasePort)" | Out-Null
-  if ($LASTEXITCODE -ne 0) { throw 'Local PostgreSQL failed to start; inspect .tooling/postgres.stderr.log.' }
+  $pgCtl = Start-Process -FilePath (Join-Path $postgresBin 'pg_ctl.exe') -ArgumentList @('start', '-w', '-t', '30', '-D', ('"' + $databaseData + '"'), '-l', ('"' + $postgresLog + '"'), '-o', ('"-h 127.0.0.1 -p ' + $settings.databasePort + '"')) -WindowStyle Hidden -PassThru -RedirectStandardOutput (Join-Path $toolingRoot 'pg_ctl.stdout.log') -RedirectStandardError (Join-Path $toolingRoot 'pg_ctl.stderr.log')
+  # Wait on pg_ctl only; the detached server keeps running and must not hold this script open.
+  if (-not $pgCtl.WaitForExit(60000) -or $pgCtl.ExitCode -ne 0) { throw 'Local PostgreSQL failed to start; inspect .tooling/postgres.stderr.log.' }
   & (Join-Path $postgresBin 'pg_isready.exe') -h 127.0.0.1 -p $settings.databasePort -q
   if ($LASTEXITCODE -ne 0) { throw 'Local PostgreSQL did not become ready.' }
 }
