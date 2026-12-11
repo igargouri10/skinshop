@@ -78,19 +78,36 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
     options.Events.OnValidatePrincipal = AccountEndpoints.ValidatePrincipalAsync;
 });
 builder.Services.AddAuthorization(options => options.AddPolicy("admin", policy => policy.RequireAuthenticatedUser().RequireRole("admin")));
+// Partition rate limits by the client's IPv4 address, or by the /64 prefix for IPv6,
+// so a client cannot rotate through a /64 to get a fresh bucket per request.
+static string ClientPartition(HttpContext context)
+{
+    var ip = context.Connection.RemoteIpAddress;
+    if (ip is null) return "unknown";
+    if (ip.AddressFamily == System.Net.Sockets.AddressFamily.InterNetworkV6)
+    {
+        var bytes = ip.GetAddressBytes();
+        System.Array.Clear(bytes, 8, 8); // keep only the /64 network prefix
+        return new System.Net.IPAddress(bytes).ToString();
+    }
+    return ip.ToString();
+}
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = 429;
-    options.AddPolicy("login", context => RateLimitPartition.GetFixedWindowLimiter(context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+    options.AddPolicy("login", context => RateLimitPartition.GetFixedWindowLimiter(ClientPartition(context),
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
-    options.AddPolicy("checkout", context => RateLimitPartition.GetFixedWindowLimiter(context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+    options.AddPolicy("checkout", context => RateLimitPartition.GetFixedWindowLimiter(ClientPartition(context),
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 120, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
-    options.AddPolicy("account-auth", context => RateLimitPartition.GetFixedWindowLimiter(context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+    options.AddPolicy("account-auth", context => RateLimitPartition.GetFixedWindowLimiter(ClientPartition(context),
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 20, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
-    options.AddPolicy("account-mail", context => RateLimitPartition.GetFixedWindowLimiter(context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+    options.AddPolicy("account-mail", context => RateLimitPartition.GetFixedWindowLimiter(ClientPartition(context),
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
-    options.AddPolicy("account-token", context => RateLimitPartition.GetFixedWindowLimiter(context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+    options.AddPolicy("account-token", context => RateLimitPartition.GetFixedWindowLimiter(ClientPartition(context),
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 30, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+    // Public read endpoints each do a product table scan; cap per client so they cannot be used for DB amplification.
+    options.AddPolicy("catalog", context => RateLimitPartition.GetFixedWindowLimiter(ClientPartition(context),
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 60, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
 });
 var app = builder.Build();
 // Validate the selected delivery mode before listening; local mail stays private/Development-only.
@@ -154,7 +171,7 @@ app.MapGet("/api/catalog", async (string? q, string? brand, string? area, string
         (query.Length == 0 || ProductLocalization.SearchText(p).Contains(query, StringComparison.Ordinal))
         && Match(p.Brand, brand) && Match(p.Area, area) && Match(p.Type, type))
         .Select(p => ProductLocalization.Translate(p, language)));
-});
+}).RequireRateLimiting("catalog");
 app.MapPost("/api/quotes", async (QuoteRequest request, HttpContext context, AdminStore store, AccountStore accounts) =>
 {
     if (request.Items is null || request.Items.Length is 0 or > 50)
@@ -184,7 +201,7 @@ app.MapPost("/api/quotes", async (QuoteRequest request, HttpContext context, Adm
     }
     catch (RuleViolation e) { return Results.UnprocessableEntity(new { code = e.Code, message = e.Message }); }
     catch (OverflowException) { return Results.BadRequest(new { code = "amount_overflow", message = "Cart amount is too large." }); }
-});
+}).RequireRateLimiting("catalog");
 app.Run();
 
 public sealed record Product(string Id, string Name, string Brand, string Area, string Type,
