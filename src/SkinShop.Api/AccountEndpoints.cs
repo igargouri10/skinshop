@@ -41,17 +41,19 @@ public static class AccountEndpoints
         {
             if (request.Email is null || request.Password is null || request.Email.Length > 254 || request.Password.Length > 128)
                 throw new ApiProblem("invalid_credentials", 401);
+            var ip = context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
             // Same response for every email, existing or not, so lockout does not reveal which accounts exist.
-            if (throttle.IsLockedOut("account", request.Email)) throw new ApiProblem("too_many_attempts", 429);
+            // Keyed on (email, ip) so a stranger cannot lock a victim's account from a different IP.
+            if (throttle.IsLockedOut("account", request.Email, ip)) throw new ApiProblem("too_many_attempts", 429);
             var found = await store.FindAuthAsync(email: request.Email);
             var verification = new PasswordHasher<UserEntity>().VerifyHashedPassword(found?.User ?? new(), found?.PasswordHash ?? DummyPasswordHash, request.Password);
             if (found is null || found.PasswordHash is null || verification == PasswordVerificationResult.Failed
                 || !found.User.IsActive || found.User.ArchivedAt is not null || found.User.Role != "customer")
             {
-                throttle.RecordFailure("account", request.Email);
+                throttle.RecordFailure("account", request.Email, ip);
                 throw new ApiProblem("invalid_credentials", 401);
             }
-            throttle.Reset("account", request.Email);
+            throttle.Reset("account", request.Email, ip);
             await SignInAsync(context, found);
             return Results.Ok(new { authenticated = true });
         }).RequireRateLimiting("account-auth");
