@@ -24,8 +24,10 @@ public static partial class AdminEndpoints
         {
             if (input.Email is null || input.Password is null || input.Email.Length > 254 || input.Password.Length > 128)
                 return Results.Json(new { code = "invalid_credentials" }, statusCode: 401);
+            var ip = context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
             // Same response for every email, existing or not, so lockout does not reveal which accounts exist.
-            if (throttle.IsLockedOut("admin", input.Email)) return Results.Json(new { code = "too_many_attempts" }, statusCode: 429);
+            // Keyed on (email, ip) so a stranger cannot lock the admin account from a different IP.
+            if (throttle.IsLockedOut("admin", input.Email, ip)) return Results.Json(new { code = "too_many_attempts" }, statusCode: 429);
             var found = await store.FindAuthAsync(email: input.Email);
             var hasher = new PasswordHasher<UserEntity>();
             var dummy = new UserEntity();
@@ -34,10 +36,10 @@ public static partial class AdminEndpoints
             if (found is null || found.PasswordHash is null || verification == PasswordVerificationResult.Failed
                 || !found.User.IsActive || found.User.ArchivedAt is not null)
             {
-                throttle.RecordFailure("admin", input.Email);
+                throttle.RecordFailure("admin", input.Email, ip);
                 return Results.Json(new { code = "invalid_credentials" }, statusCode: 401);
             }
-            throttle.Reset("admin", input.Email);
+            throttle.Reset("admin", input.Email, ip);
             var claims = new[] { new Claim(ClaimTypes.NameIdentifier, found.User.Id), new Claim(ClaimTypes.Email, found.User.Email),
                 new Claim(ClaimTypes.Role, found.User.Role), new Claim("auth_version", found.AuthVersion.ToString()) };
             await context.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme,
