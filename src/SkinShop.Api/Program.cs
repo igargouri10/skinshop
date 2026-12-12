@@ -105,9 +105,12 @@ builder.Services.AddRateLimiter(options =>
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
     options.AddPolicy("account-token", context => RateLimitPartition.GetFixedWindowLimiter(ClientPartition(context),
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 30, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
-    // Public read endpoints each do a product table scan; cap per client so they cannot be used for DB amplification.
+    // Public read endpoints each do a product table scan; cap per client so they cannot be used for DB
+    // amplification, but keep the ceilings well above normal browsing (and the API smoke suite).
     options.AddPolicy("catalog", context => RateLimitPartition.GetFixedWindowLimiter(ClientPartition(context),
-        _ => new FixedWindowRateLimiterOptions { PermitLimit = 60, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 300, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+    options.AddPolicy("quotes", context => RateLimitPartition.GetFixedWindowLimiter(ClientPartition(context),
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 120, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
 });
 var app = builder.Build();
 // Validate the selected delivery mode before listening; local mail stays private/Development-only.
@@ -201,7 +204,7 @@ app.MapPost("/api/quotes", async (QuoteRequest request, HttpContext context, Adm
     }
     catch (RuleViolation e) { return Results.UnprocessableEntity(new { code = e.Code, message = e.Message }); }
     catch (OverflowException) { return Results.BadRequest(new { code = "amount_overflow", message = "Cart amount is too large." }); }
-}).RequireRateLimiting("catalog");
+}).RequireRateLimiting("quotes");
 app.Run();
 
 public sealed record Product(string Id, string Name, string Brand, string Area, string Type,
