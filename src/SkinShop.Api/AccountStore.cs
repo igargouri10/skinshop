@@ -21,7 +21,7 @@ public sealed class AccountStore(AdminStore admin, NpgsqlDataSource source, Acco
         await using (connection) await using (transaction)
         {
             await admin.InsertAsync<UserEntity>(user, user.Id, connection, transaction, hash);
-            await security.QueueTokenAsync(new(user, hash, 1), "verify_email", request.Language, connection, transaction, cooldown: false);
+            await security.QueueTokenAsync(new(user, hash, 1), "verify_email", request.Language, connection, transaction, cooldown: true);
             await transaction.CommitAsync();
         }
         return new(user, hash, 1);
