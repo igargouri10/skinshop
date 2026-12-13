@@ -34,7 +34,10 @@ public static class AccountEndpoints
         account.MapPost("/register", async (RegisterAccountRequest request, HttpContext context, AccountStore store) =>
         {
             var auth = await store.RegisterAsync(request);
-            await SignInAsync(context, auth);
+            // Sign in only when a row was actually created. For an already-registered
+            // email RegisterAsync returns null; we still return the same generic body
+            // so registration cannot be used to enumerate existing accounts.
+            if (auth is not null) await SignInAsync(context, auth);
             return Results.Ok(new { authenticated = true });
         }).RequireRateLimiting("account-auth");
         account.MapPost("/login", async (LoginRequest request, HttpContext context, AdminStore store, LoginThrottle throttle) =>
