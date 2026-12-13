@@ -7,6 +7,11 @@ using SkinShop.Domain;
 public sealed class CheckoutStore(AdminStore admin, NpgsqlDataSource source, AccountStore accounts)
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+    // Cap guest (not-signed-in) checkout volume. A fresh cookie mints a new owner
+    // hash, so without a cap one source could place COD orders without bound; these
+    // limit orders per cookie and per destination phone over a rolling day.
+    private const int MaxGuestOrdersPerOwnerPerDay = 10;
+    private const int MaxOrdersPerPhonePerDay = 10;
 
     public async Task<CheckoutSubmission> SubmitAsync(GuestCheckoutRequest original, string ownerHash, Guid key, CustomerIdentity? identity = null)
     {
@@ -46,6 +51,20 @@ public sealed class CheckoutStore(AdminStore admin, NpgsqlDataSource source, Acc
             }
 
             CheckoutEndpoints.Validate(original, input);
+            // Guest-order rate caps (signed-in customers are bounded by account creation).
+            if (customer is null)
+            {
+                await using (var ownerCount = new NpgsqlCommand("SELECT count(*) FROM shop_guest_checkouts WHERE guest_owner_hash=@owner AND customer_id IS NULL AND created_at > now() - interval '1 day'", connection, transaction))
+                {
+                    ownerCount.Parameters.AddWithValue("owner", ownerHash);
+                    if ((long)(await ownerCount.ExecuteScalarAsync())! >= MaxGuestOrdersPerOwnerPerDay) throw new ApiProblem("too_many_orders", 429);
+                }
+                await using (var phoneCount = new NpgsqlCommand("SELECT count(*) FROM shop_admin_orders WHERE data->>'phone'=@phone AND created_at > now() - interval '1 day'", connection, transaction))
+                {
+                    phoneCount.Parameters.AddWithValue("phone", input.Phone!);
+                    if ((long)(await phoneCount.ExecuteScalarAsync())! >= MaxOrdersPerPhonePerDay) throw new ApiProblem("too_many_orders", 429);
+                }
+            }
             var items = new List<OrderItem>();
             foreach (var item in input.Items!)
             {
