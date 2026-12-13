@@ -65,7 +65,7 @@ if (args.Contains("--database"))
     var config = Config(local,"Development"); var protection = DataProtectionProvider.Create(new DirectoryInfo(Path.Combine(directory,"fixture-keys")));
     async Task<string> Queue(IAccountMailDelivery delivery) {
         var security = new AccountSecurityStore(admin,protection,config,delivery); var store = new AccountStore(admin,source,security);
-        var auth = await store.RegisterAsync(new("Synthetic","Delivery lease", $"lease-{Guid.NewGuid():N}@example.invalid", "Synthetic-fixture-password!", "fr")); return auth.User.Id;
+        var auth = await store.RegisterAsync(new("Synthetic","Delivery lease", $"lease-{Guid.NewGuid():N}@example.invalid", "Synthetic-fixture-password!", "fr")); return auth!.User.Id;
     }
     async Task<object?> Scalar(string sql, string user) { await using var command=source.CreateCommand(sql); command.Parameters.AddWithValue("user",user); return await command.ExecuteScalarAsync(); }
     await Check("mail network wait does not hold the commerce transaction lock", async () => {

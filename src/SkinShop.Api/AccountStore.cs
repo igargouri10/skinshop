@@ -8,7 +8,7 @@ public sealed record LoyaltyOrder(string CustomerId, long NetMerchandiseMillimes
 
 public sealed class AccountStore(AdminStore admin, NpgsqlDataSource source, AccountSecurityStore security)
 {
-    public async Task<AuthUser> RegisterAsync(RegisterAccountRequest request)
+    public async Task<AuthUser?> RegisterAsync(RegisterAccountRequest request)
     {
         Text(request.FirstName, 100); Text(request.LastName, 100); Text(request.Email, 254);
         if (request.Password is null || request.Password.Length is < 14 or > 128) throw new ApiProblem("password_length");
@@ -20,7 +20,17 @@ public sealed class AccountStore(AdminStore admin, NpgsqlDataSource source, Acco
         var (connection, transaction) = await admin.BeginAsync();
         await using (connection) await using (transaction)
         {
-            await admin.InsertAsync<UserEntity>(user, user.Id, connection, transaction, hash);
+            try
+            {
+                await admin.InsertAsync<UserEntity>(user, user.Id, connection, transaction, hash);
+            }
+            catch (PostgresException e) when (e.SqlState == PostgresErrorCodes.UniqueViolation)
+            {
+                // Email already registered. Return null so the endpoint sends the same
+                // generic response as a genuine sign-up instead of a 409, which would
+                // reveal which emails have accounts (enumeration oracle).
+                return null;
+            }
             await security.QueueTokenAsync(new(user, hash, 1), "verify_email", request.Language, connection, transaction, cooldown: true);
             await transaction.CommitAsync();
         }
