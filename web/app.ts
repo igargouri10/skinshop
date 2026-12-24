@@ -1,5 +1,7 @@
 import { direction, formatMoney, isLanguage, translate, type Language, type TranslationKey } from "./i18n.js";
 import { fulfillmentText, orderStatusText, renderFulfillment, trackingUrl, type FulfillmentView } from "./fulfillment-view.js";
+import { insertAt, isSortMode, moveTo, sortProducts, syncOrder, type SortMode } from "./list-order.js";
+import { animateDetails, countTo, createIndicator, createSlider, enableKeyboardPress, flip, magnetic, releasePress, sortable, spotlight } from "./motion.js";
 
 interface Product {
   id: string; name: string; brand: string; area: string; type: string; areaLabel: string; typeLabel: string;
@@ -63,6 +65,17 @@ const productImages: Record<string, string> = {
 };
 const cart = new Map<string, { product: Product; quantity: number }>();
 const localizedProducts = new Map<Language, Map<string, Product>>();
+// Display order of the bag. Quotes and orders keep reading `cart`, so rearranging lines never changes a request.
+let cartOrder: string[] = [];
+type BagUndo = { kind: "removed"; id: string; line: { product: Product; quantity: number }; cartIndex: number; index: number } | { kind: "moved"; id: string; index: number };
+let bagUndo: BagUndo | null = null;
+let sortMode: SortMode = "catalog";
+let shownProducts: Product[] = [];
+let shownLocale: Language | null = null;
+const moveNav = createIndicator(document.querySelector<HTMLElement>(".category-nav")!, "[aria-pressed=true]");
+const moveAccountTab = createIndicator(document.querySelector<HTMLElement>(".account-access-tabs")!, "[aria-pressed=true]");
+const slideCheckout = createSlider();
+const slideAccount = createSlider();
 const selectedQuantities = new Map<string, number>();
 let customerSession: CustomerSession | null = null;
 let accountMode: "login" | "register" | "forgot" = "login";
@@ -84,6 +97,8 @@ let quotedTotals: QuoteResponse["quote"] | null = null;
 let quotedItems: QuoteResponse["items"] | null = null;
 let messageState: { key: TranslationKey; amount?: number } | null = null;
 let checkoutStep: "details" | "review" | "confirmed" = "details";
+let shownCheckoutStep: string = checkoutStep;
+let shownAccountMode: string = accountMode;
 let checkoutPending = false;
 let checkoutBlocked = false;
 let checkoutAttempt: { key: string; payload: CheckoutPayload; ambiguous: boolean } | null = null;
@@ -161,6 +176,11 @@ function renderAccount(): void {
   password.autocomplete = register ? "new-password" : "current-password"; password.minLength = register ? 14 : 1;
   document.querySelector<HTMLButtonElement>("#account-register-tab")!.hidden = accountRecoveryLogin;
   for (const mode of ["login", "register"]) document.querySelector(`#account-${mode}-tab`)!.setAttribute("aria-pressed", String(accountMode === mode));
+  moveAccountTab();
+  if (shownAccountMode !== accountMode) {
+    const modes = ["login", "register", "forgot"], forward = modes.indexOf(accountMode) > modes.indexOf(shownAccountMode);
+    shownAccountMode = accountMode; slideAccount(accountForm.querySelector<HTMLElement>(".checkout-fields")!, forward);
+  }
   for (const control of accountForm.querySelectorAll<HTMLInputElement | HTMLButtonElement>("input,button")) control.disabled = accountPending || checkoutPending;
   for (const id of ["account-login-tab", "account-register-tab", "close-account", "account-refresh", "account-refresh-verification", "account-forgot", "account-back-login", "account-resend-verification"]) document.querySelector<HTMLButtonElement>(`#${id}`)!.disabled = accountPending || (checkoutLocked() && (id === "account-register-tab" || id === "account-forgot"));
   const logout = document.querySelector<HTMLButtonElement>("#account-logout")!; logout.disabled = accountPending || checkoutLocked();
@@ -173,7 +193,9 @@ function renderAccount(): void {
   document.querySelector<HTMLElement>("#account-verification")!.hidden = verifiedMember();
   document.querySelector<HTMLElement>("#account-member-content")!.hidden = !verifiedMember();
   if (!verifiedMember()) return;
-  document.querySelector("#wallet-balance")!.textContent = t(balance < 0 ? "pointsBalanceSigned" : "pointsBalance", { count: balance });
+  const walletBalance = document.querySelector<HTMLElement>("#wallet-balance")!, points = (count: number): string => t(count < 0 ? "pointsBalanceSigned" : "pointsBalance", { count });
+  // Count only while the customer can see it, starting from the balance they saw last.
+  if (accountDialog.open) countTo("wallet", walletBalance, balance, points); else walletBalance.textContent = points(balance);
   document.querySelector<HTMLElement>("#wallet-debt-note")!.hidden = balance >= 0;
   document.querySelector("#account-data-status")!.textContent = accountDataPending ? t("accountLoading") : accountDataError ? t("accountDataError") : "";
   const orders = document.querySelector<HTMLElement>("#account-orders")!; orders.replaceChildren();
@@ -373,7 +395,7 @@ function quantityControl(id: string, name: string, value: number, context: "prod
       onChange(next);
       if (context === "cart") {
         const replacement = cartView.querySelector<HTMLButtonElement>(`[data-product-id="${CSS.escape(id)}"] [data-quantity-action="${action}"]`);
-        if (replacement && !replacement.disabled) replacement.focus();
+        if (replacement && !replacement.disabled) { replacement.focus(); releasePress(replacement); }
         else cartView.querySelector<HTMLInputElement>(`#cart-quantity-${CSS.escape(id)}`)?.focus();
       }
     }); return control;
@@ -414,18 +436,18 @@ function showCart(changed = true): void {
   cartView.replaceChildren(); renderMessage();
   const itemCount = [...cart.values()].reduce((total, line) => total + line.quantity, 0);
   const subtotal = [...cart.values()].reduce((total, line) => total + line.product.priceMillimes * line.quantity, 0);
-  document.querySelector("#bag-count")!.textContent = String(itemCount);
+  countTo("bag-count", document.querySelector<HTMLElement>("#bag-count")!, itemCount, String, true);
   document.querySelector("#bag-title-count")!.textContent = `(${itemCount})`;
   const estimateDiscount = activateReward && verifiedMember() ? Math.round(subtotal / 10) : 0;
   const estimateNet = subtotal - estimateDiscount;
   const totals = quotedTotals ?? { subtotalMillimes: subtotal, discountMillimes: estimateDiscount,
     shippingMillimes: cart.size ? (estimateNet >= 100_000 ? 0 : 8_000) : 0,
     totalMillimes: estimateNet + (cart.size && estimateNet < 100_000 ? 8_000 : 0) };
-  document.querySelector("#bag-subtotal")!.textContent = money(totals.subtotalMillimes);
+  countTo("bag-subtotal", document.querySelector<HTMLElement>("#bag-subtotal")!, totals.subtotalMillimes, money);
   document.querySelector<HTMLElement>("#bag-discount-row")!.hidden = totals.discountMillimes === 0;
   document.querySelector("#bag-discount")!.textContent = `− ${money(totals.discountMillimes)}`;
   document.querySelector("#bag-delivery")!.textContent = !cart.size ? "—" : totals.shippingMillimes === 0 ? t("freeDelivery") : money(totals.shippingMillimes);
-  document.querySelector("#bag-total")!.textContent = money(totals.totalMillimes);
+  countTo("bag-total", document.querySelector<HTMLElement>("#bag-total")!, totals.totalMillimes, money);
   document.querySelector("#bag-summary-status")!.textContent = cart.size ? t(quotedTotals ? "confirmedQuote" : "estimatedQuote") : "";
   document.querySelector("#cart-status")!.textContent = t(itemCount === 1 ? "cartStatusOne" : "cartStatusOther", { count: itemCount });
   bagButton.setAttribute("aria-label", t(itemCount === 1 ? "openBagOne" : "openBagOther", { count: itemCount }));
@@ -435,8 +457,10 @@ function showCart(changed = true): void {
   continueButton.textContent = t(signedIn() ? "continueMember" : "continueGuest");
   accountButton.disabled = accountPending || checkoutPending;
   renderRewardSelection(); syncProductControls();
+  cartOrder = syncOrder(cartOrder, cart.keys()); renderBagUndo();
   if (!cart.size) { cartView.textContent = t("emptyBag"); return; }
-  for (const [id, line] of cart) {
+  for (const id of cartOrder) {
+    const line = cart.get(id)!;
     const productName = localizedProducts.get(language)?.get(id)?.name ?? line.product.name;
     const row = document.createElement("div"); row.className = "cart-line"; row.dataset.productId = id;
     const picture = document.createElement("img"); picture.className = "cart-image";
@@ -448,11 +472,63 @@ function showCart(changed = true): void {
     remove.disabled = quantityLocked(); remove.dataset.removeProduct = id;
     remove.textContent = t("remove"); remove.className = "text-button";
     remove.setAttribute("aria-label", t("removeProduct", { name: productName }));
-    remove.addEventListener("click", () => { if (quantityLocked()) return; cart.delete(id); showCart(); });
+    remove.addEventListener("click", () => { if (!quantityLocked()) removeFromBag(id); });
     const controls = quantityControl(id, productName, line.quantity, "cart", quantity => { line.quantity = quantity; showCart(); });
-    detail.append(label, summary, controls, remove); row.append(picture, detail); cartView.append(row);
+    detail.append(label, summary, controls, remove); row.append(picture, detail);
+    if (cart.size > 1) {
+      const handle = document.createElement("button"); handle.type = "button"; handle.className = "drag-handle"; handle.dataset.moveProduct = id;
+      handle.disabled = quantityLocked(); handle.setAttribute("aria-label", t("moveProduct", { name: productName }));
+      const grip = document.createElement("span"); grip.className = "grip"; grip.setAttribute("aria-hidden", "true"); handle.append(grip); row.append(handle);
+    }
+    cartView.append(row);
   }
 }
+/** Bag lines and everything under them glide together, so a removed or restored line never makes the summary jump. */
+function glideBag(mutate: () => void): void {
+  const after = [...bagDialog.children].slice([...bagDialog.children].indexOf(cartView) + 1) as HTMLElement[];
+  flip(() => [...cartView.querySelectorAll<HTMLElement>(".cart-line"), ...after.filter(element => element.id !== "bag-undo")],
+    element => element.dataset.productId ?? String(after.indexOf(element)), mutate, document.documentElement.dir === "rtl" ? 32 : -32);
+}
+function removeFromBag(id: string): void {
+  const line = cart.get(id); if (!line) return;
+  bagUndo = { kind: "removed", id, line, cartIndex: [...cart.keys()].indexOf(id), index: cartOrder.indexOf(id) };
+  glideBag(() => { cart.delete(id); showCart(); });
+  document.querySelector<HTMLButtonElement>("#undo-bag")!.focus({ preventScroll: true });
+}
+function moveInBag(id: string, index: number): void {
+  const from = cartOrder.indexOf(id); if (quantityLocked() || from < 0 || index < 0 || index >= cartOrder.length || index === from) return;
+  bagUndo = { kind: "moved", id, index: from }; cartOrder = moveTo(cartOrder, id, index); showCart(false);
+}
+function undoBag(): void {
+  if (!bagUndo || quantityLocked()) return;
+  const undo = bagUndo; bagUndo = null;
+  glideBag(() => {
+    if (undo.kind === "moved") { cartOrder = moveTo(cartOrder, undo.id, undo.index); showCart(false); return; }
+    const entries = insertAt([...cart], [undo.id, undo.line] as const, undo.cartIndex); cart.clear(); for (const [id, line] of entries) cart.set(id, line);
+    cartOrder = insertAt(cartOrder, undo.id, undo.index); showCart();
+  });
+  cartView.querySelector<HTMLElement>(`[data-product-id="${CSS.escape(undo.id)}"] ${undo.kind === "moved" ? ".drag-handle" : "[data-remove-product]"}`)?.focus();
+}
+function renderBagUndo(): void {
+  // A product that was added again, or an accepted order, makes the earlier step meaningless.
+  if (bagUndo && (bagUndo.kind === "removed" ? cart.has(bagUndo.id) || checkoutStep === "confirmed" : !cart.has(bagUndo.id))) bagUndo = null;
+  const button = document.querySelector<HTMLButtonElement>("#undo-bag")!, text = document.querySelector<HTMLElement>("#bag-undo-text")!;
+  let status = "";
+  if (bagUndo) {
+    const name = localizedProducts.get(language)?.get(bagUndo.id)?.name ?? (bagUndo.kind === "removed" ? bagUndo.line : cart.get(bagUndo.id)!).product.name;
+    status = bagUndo.kind === "removed" ? t("removedFromBag", { name }) : t("movedInBag", { name, position: cartOrder.indexOf(bagUndo.id) + 1, count: cartOrder.length });
+  }
+  if (text.textContent !== status) text.textContent = status;
+  document.querySelector("#bag-undo")!.classList.toggle("open", !!bagUndo); button.hidden = !bagUndo; button.disabled = quantityLocked();
+}
+document.querySelector<HTMLButtonElement>("#undo-bag")!.addEventListener("click", undoBag);
+sortable(cartView, { row: ".cart-line", handle: ".drag-handle", settle: glideBag, move: (from, to) => { moveInBag(cartOrder[from]!, to); } });
+cartView.addEventListener("keydown", event => {
+  const handle = event.target instanceof Element ? event.target.closest<HTMLElement>(".drag-handle") : null, id = handle?.dataset.moveProduct;
+  if (!id || (event.key !== "ArrowUp" && event.key !== "ArrowDown")) return;
+  event.preventDefault(); glideBag(() => { moveInBag(id, cartOrder.indexOf(id) + (event.key === "ArrowUp" ? -1 : 1)); });
+  cartView.querySelector<HTMLElement>(`.drag-handle[data-move-product="${CSS.escape(id)}"]`)?.focus();
+});
 async function refreshCartNames(): Promise<void> {
   if (!cart.size) return;
   const locale = language;
@@ -496,57 +572,90 @@ async function loadCatalog(): Promise<void> {
   const locale = language;
   const params = new URLSearchParams({ lang: locale });
   for (const [key, value] of new FormData(form)) if (String(value).trim()) params.set(key, String(value));
-  catalog.textContent = t("loading"); resultCount.textContent = "";
+  // Products already on screen stay until the answer arrives, so they can glide to their new places.
+  if (!shownProducts.length || shownLocale !== locale) { shownProducts = []; catalog.textContent = t("loading"); }
+  resultCount.textContent = "";
   catalog.setAttribute("aria-busy", "true");
   for (const button of document.querySelectorAll<HTMLButtonElement>(".category-nav [data-area]")) {
     button.setAttribute("aria-pressed", String(button.dataset.area === areaFilter.value));
   }
+  moveNav();
   try {
     const response = await fetch(`/api/catalog?${params}`);
     if (!response.ok) throw new Error("catalog_error");
     const products = await response.json() as Product[];
     if (requestId !== catalogRequest) return;
     cacheProducts(products, locale); showCart(false);
-    catalog.replaceChildren();
+    shownProducts = products; shownLocale = locale;
     resultCount.textContent = t(products.length === 1 ? "productCountOne" : "productCountOther", { count: products.length });
-    if (!products.length) {
-      const empty = document.createElement("p"); empty.className = "empty-result";
-      empty.textContent = t("noResults"); catalog.append(empty); return;
-    }
-    for (const product of products) {
-      const card = document.createElement("article"); card.className = "product"; card.dataset.productId = product.id;
-      const imageWrap = document.createElement("div"); imageWrap.className = "product-image-wrap";
-      const picture = document.createElement("img"); picture.className = "product-image";
-      picture.src = product.imagePath || productImages[product.id] || "/assets/placeholder.svg";
-      picture.alt = t("illustrativeImage", { brand: product.brand, name: product.name }); picture.loading = "lazy";
-      const tag = document.createElement("span"); tag.className = `product-tag${product.availability === "preorder" ? " preorder" : ""}`;
-      tag.textContent = t(product.availability === "preorder" ? "preorder" : "sourceOnDemand"); imageWrap.append(picture, tag);
-      const type = document.createElement("p"); type.className = "eyebrow"; type.textContent = `${product.areaLabel} / ${product.typeLabel}`;
-      const heading = document.createElement("h3"); heading.textContent = product.name;
-      const brand = document.createElement("p"); brand.className = "product-brand";
-      const brandName = document.createElement("bdi"); brandName.textContent = product.brand; brand.append(brandName);
-      const price = document.createElement("p"); price.className = "price";
-      const amount = document.createElement("bdi"); amount.dir = "ltr"; amount.textContent = money(product.priceMillimes); price.append(amount);
-      const delivery = document.createElement("p"); delivery.className = "delivery-note"; delivery.textContent = t("deliveryPolicy");
-      const availability = document.createElement("p"); availability.className = "availability";
-      availability.textContent = t("leadTime", { availability: t(product.availability === "preorder" ? "preorder" : "sourcedAfterOrder"), range: `\u2066${product.leadTimeMinDays}–${product.leadTimeMaxDays}\u2069` });
-      const add = document.createElement("button"); add.textContent = t("addToBag"); add.type = "button";
-      add.dataset.addProduct = product.id;
-      const selected = selectedQuantities.get(product.id) ?? 1;
-      const controls = quantityControl(product.id, product.name, selected, "product", quantity => { selectedQuantities.set(product.id, quantity); syncProductControls(); });
-      add.disabled = quantityLocked() || (cart.get(product.id)?.quantity ?? 0) + selected > 100;
-      add.addEventListener("click", () => {
-        if (quantityLocked()) return;
-        const current = cart.get(product.id);
-        const quantity = (current?.quantity ?? 0) + (selectedQuantities.get(product.id) ?? 1);
-        if (quantity > 100) { setMessage("maxQuantity"); return; }
-        cart.set(product.id, { product, quantity }); showCart();
-      });
-      card.append(imageWrap, type, brand, heading, price, delivery, availability, controls, add); catalog.append(card);
-    }
-  } catch { if (requestId === catalogRequest) { catalog.textContent = t("catalogError"); resultCount.textContent = ""; } }
+    glideCatalog(() => { renderCatalog(locale); });
+  } catch { if (requestId === catalogRequest) { shownProducts = []; catalog.textContent = t("catalogError"); resultCount.textContent = ""; } }
   finally { if (requestId === catalogRequest) catalog.setAttribute("aria-busy", "false"); }
 }
+const glideCatalog = (mutate: () => void): void => { flip(() => [...catalog.querySelectorAll<HTMLElement>(".product")], card => card.dataset.productId ?? "", mutate); };
+function renderCatalog(locale: Language): void {
+  catalog.replaceChildren();
+  if (!shownProducts.length) {
+    const empty = document.createElement("p"); empty.className = "empty-result";
+    empty.textContent = t("noResults"); catalog.append(empty); return;
+  }
+  for (const product of sortProducts(shownProducts, sortMode, locale)) {
+    const card = document.createElement("article"); card.className = "product"; card.dataset.productId = product.id;
+    const imageWrap = document.createElement("div"); imageWrap.className = "product-image-wrap";
+    const picture = document.createElement("img"); picture.className = "product-image";
+    picture.src = product.imagePath || productImages[product.id] || "/assets/placeholder.svg";
+    picture.alt = t("illustrativeImage", { brand: product.brand, name: product.name }); picture.loading = "lazy";
+    const tag = document.createElement("span"); tag.className = `product-tag${product.availability === "preorder" ? " preorder" : ""}`;
+    tag.textContent = t(product.availability === "preorder" ? "preorder" : "sourceOnDemand"); imageWrap.append(picture, tag);
+    const type = document.createElement("p"); type.className = "eyebrow"; type.textContent = `${product.areaLabel} / ${product.typeLabel}`;
+    const heading = document.createElement("h3"); heading.textContent = product.name;
+    const brand = document.createElement("p"); brand.className = "product-brand";
+    const brandName = document.createElement("bdi"); brandName.textContent = product.brand; brand.append(brandName);
+    const price = document.createElement("p"); price.className = "price";
+    const amount = document.createElement("bdi"); amount.dir = "ltr"; amount.textContent = money(product.priceMillimes); price.append(amount);
+    const delivery = document.createElement("p"); delivery.className = "delivery-note"; delivery.textContent = t("deliveryPolicy");
+    const availability = document.createElement("p"); availability.className = "availability";
+    availability.textContent = t("leadTime", { availability: t(product.availability === "preorder" ? "preorder" : "sourcedAfterOrder"), range: `\u2066${product.leadTimeMinDays}–${product.leadTimeMaxDays}\u2069` });
+    const add = document.createElement("button"); add.append(addIcon(), t("addToBag")); add.type = "button";
+    add.dataset.addProduct = product.id;
+    const selected = selectedQuantities.get(product.id) ?? 1;
+    const controls = quantityControl(product.id, product.name, selected, "product", quantity => { selectedQuantities.set(product.id, quantity); syncProductControls(); });
+    add.disabled = quantityLocked() || (cart.get(product.id)?.quantity ?? 0) + selected > 100;
+    add.addEventListener("click", () => {
+      if (quantityLocked()) return;
+      const current = cart.get(product.id);
+      const quantity = (current?.quantity ?? 0) + (selectedQuantities.get(product.id) ?? 1);
+      if (quantity > 100) { setMessage("maxQuantity"); return; }
+      cart.set(product.id, { product, quantity }); showCart(); confirmAdded(add);
+    });
+    card.append(imageWrap, type, brand, heading, price, delivery, availability, controls, add); catalog.append(card);
+  }
+}
+/** Two strokes that sit as a plus and turn into a check while the button has the `is-added` class. */
+function addIcon(): SVGSVGElement {
+  const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg"); icon.setAttribute("viewBox", "0 0 24 24"); icon.setAttribute("aria-hidden", "true"); icon.classList.add("add-icon");
+  for (const d of ["M12 5v14", "M5 12h14"]) { const stroke = document.createElementNS("http://www.w3.org/2000/svg", "path"); stroke.setAttribute("d", d); icon.append(stroke); }
+  return icon;
+}
+const addedTimers = new WeakMap<HTMLElement, number>();
+function confirmAdded(button: HTMLElement): void {
+  window.clearTimeout(addedTimers.get(button)); button.classList.add("is-added");
+  addedTimers.set(button, window.setTimeout(() => { button.classList.remove("is-added"); }, 1400));
+}
+const sortControl = document.querySelector<HTMLElement>("#sort-control")!, sortToggle = document.querySelector<HTMLButtonElement>("#sort-toggle")!, sortSelect = document.querySelector<HTMLSelectElement>("#sort-select")!;
+function openSort(open: boolean): void {
+  sortControl.classList.toggle("open", open); sortToggle.setAttribute("aria-expanded", String(open));
+  if (open) sortSelect.focus({ preventScroll: true });
+}
+sortToggle.addEventListener("click", () => { openSort(!sortControl.classList.contains("open")); });
+sortControl.addEventListener("keydown", event => { if (event.key === "Escape" && sortControl.classList.contains("open")) { openSort(false); sortToggle.focus(); } });
+sortSelect.addEventListener("change", () => {
+  sortMode = isSortMode(sortSelect.value) ? sortSelect.value : "catalog"; if (!shownLocale) return;
+  const cards = new Map([...catalog.querySelectorAll<HTMLElement>(".product")].map(card => [card.dataset.productId, card]));
+  // The same products only change places: do not read the whole catalog out again.
+  catalog.setAttribute("aria-live", "off"); window.setTimeout(() => { catalog.setAttribute("aria-live", "polite"); }, 400);
+  glideCatalog(() => { for (const product of sortProducts(shownProducts, sortMode, shownLocale!)) { const card = cards.get(product.id); if (card) catalog.append(card); } });
+});
 for (const button of document.querySelectorAll<HTMLButtonElement>("[data-area]")) {
   button.addEventListener("click", () => {
     searchInput.value = "";
@@ -693,6 +802,10 @@ function renderCheckout(): void {
   if (quotedTotals && quotedItems) {
     renderCheckoutItems(document.querySelector<HTMLElement>("#checkout-items")!, quotedItems);
     renderTotals(document.querySelector<HTMLElement>("#checkout-totals")!, quotedTotals);
+  }
+  if (shownCheckoutStep !== checkoutStep) {
+    const steps = ["details", "review", "confirmed"], forward = steps.indexOf(checkoutStep) > steps.indexOf(shownCheckoutStep); shownCheckoutStep = checkoutStep;
+    if (!recovery) slideCheckout(document.querySelector<HTMLElement>(details ? "#checkout-details" : confirmed ? "#checkout-confirmation" : "#checkout-review-section")!, forward);
   }
   if (checkoutReceipt) {
     const follow = document.querySelector<HTMLAnchorElement>("#receipt-tracking")!; follow.href = trackingUrl(checkoutReceipt.orderId, signedIn() ? "account" : "guest"); follow.textContent = fulfillmentText(language, "title");
@@ -902,6 +1015,10 @@ window.addEventListener("beforeunload", event => {
   if (!pendingCheckoutKey) return;
   event.preventDefault(); event.returnValue = "";
 });
+enableKeyboardPress();
+animateDetails(accountDialog, ".account-order");
+for (const panel of document.querySelectorAll<HTMLElement>(".feature")) spotlight(panel);
+for (const action of document.querySelectorAll<HTMLElement>(".feature .pill-button")) magnetic(action);
 applyLanguage();
 void refreshFilters();
 void loadCatalog();

@@ -34,3 +34,7 @@ These are illustrative packaging assets, not images of real merchandise. Replace
 ## Verification
 
 Strict TypeScript compilation and the existing API smoke checks are rerun for this update. Browser verification covers header search, clearing filters, category navigation, bag count/open/close, minimum rejection, a valid quote, removal and the rewards information dialog. Desktop and 390px mobile layouts are inspected; the temporary viewport override is reset afterward. Screenshot evidence is saved in `artifacts/ulta-inspired-storefront.png` and `artifacts/ulta-inspired-mobile.png`.
+
+## Interaction motion
+
+`web/motion.ts` holds the shared motion helpers (press, counters, tab indicator, FLIP lists, directional steps, drag to reorder, pointer light) for the storefront and the admin; `web/list-order.ts` holds the pure ordering rules. Motion starts from the position on screen, mirrors in Arabic, and is removed under `prefers-reduced-motion`. The bag's display order is separate from the bag itself: quotes and orders are built from the original bag, so rearranging lines never changes a request or an amount. Run `npm run test:motion` after `npm run build:web`.

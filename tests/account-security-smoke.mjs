@@ -234,7 +234,7 @@ export async function runAccountSecuritySmoke({ expireToken, restartApi } = {}) 
     const checkoutSession = await main.request('GET', '/api/checkout/session');
     assert.equal(checkoutSession.status, 200); main.csrfToken = checkoutSession.data.csrfToken;
     const checkout = await main.request('POST', '/api/checkout/orders', { firstName: 'Synthetic', lastName: 'Buyer', email: mainInput.email,
-      phone: '22123456', address: 'Synthetic restricted address', city: 'Tunis', language: 'fr', items, expectedCustomerId: null,
+      phone: '22123458', address: 'Synthetic restricted address', city: 'Tunis', language: 'fr', items, expectedCustomerId: null,
       expectedQuote: { subtotalMillimes: 18500, discountMillimes: 0, shippingMillimes: 8000, totalMillimes: 26500,
         items: [{ productId: 'demo-cleanser', quantity: 1, unitPriceMillimes: 18500 }] } },
       { extraHeaders: { 'Idempotency-Key': randomUUID() } });
