@@ -10,6 +10,7 @@
     "test:deployment": "node tests/run-api-smoke.mjs --deployment-only",
     "test:container": "node tests/container-smoke.mjs",
     "test:i18n": "node tests/localization-smoke.mjs",
+    "test:motion": "node tests/motion-smoke.mjs",
     "test:schema": "node tests/schema-smoke.mjs"
   },
   "devDependencies": {

@@ -9,6 +9,8 @@
 node_modules/
 src/SkinShop.Api/wwwroot/app.js
 src/SkinShop.Api/wwwroot/i18n.js
+src/SkinShop.Api/wwwroot/motion.js
+src/SkinShop.Api/wwwroot/list-order.js
 src/SkinShop.Api/wwwroot/account-security.js
 src/SkinShop.Api/wwwroot/fulfillment-view.js
 src/SkinShop.Api/wwwroot/order-tracking.js
