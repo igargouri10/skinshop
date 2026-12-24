@@ -114,7 +114,7 @@ async function quoted(client, items, activateReward = false) {
 
 function checkoutBody(client, items, expectedQuote, suffix, activateReward = false, changes = {}) {
   return {
-    firstName: 'Synthetic', lastName: 'Account Buyer', phone: '22123456',
+    firstName: 'Synthetic', lastName: 'Account Buyer', phone: '22123457',
     email: `account-delivery-${suffix}@example.invalid`, address: 'Synthetic account delivery address',
     city: 'Tunis', language: 'fr', items, expectedQuote, activateReward,
     expectedCustomerId: client.user?.id ?? null, ...changes
@@ -457,7 +457,10 @@ export async function runAccountSmoke() {
   await check('guests cannot activate rewards or attach a registered customer identity to an order', async () => {
     const quote = await quoted(guest, minimumItems);
     const before = await customer.wallet();
-    const body = checkoutBody(guest, minimumItems, quote, `${unique}-guest`, true, { customerId: customer.user.id, balancePoints: 100000 });
+    const body = checkoutBody(guest, minimumItems, quote, `${unique}-guest`, true, {
+      // Guest orders are capped per phone per day, so this guest needs a number no other test has used.
+      phone: '22123460', customerId: customer.user.id, balancePoints: 100000
+    });
     const result = await guest.request('POST', checkoutPath, body, { key: randomUUID() });
     assert.equal(result.status, 422); assert.equal(result.data?.code, 'account_required');
     const claimed = await guest.request('POST', checkoutPath, { ...body, activateReward: false, expectedCustomerId: customer.user.id }, { key: randomUUID() });
