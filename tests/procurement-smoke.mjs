@@ -120,7 +120,7 @@ async function purchase(client, items, activateReward = false) {
   const key = randomUUID();
   const body = { items, expectedQuote: await quote(client, items, activateReward), activateReward,
     expectedCustomerId: client.user?.id ?? null, firstName: 'Synthetic', lastName: 'Procurement Buyer',
-    email: `procurement-delivery-${randomUUID()}@example.invalid`, phone: '22123456',
+    email: `procurement-delivery-${randomUUID()}@example.invalid`, phone: '22123459',
     address: 'Synthetic local integration delivery address', city: 'Tunis', language: 'fr' };
   const result = await client.request('POST', '/api/checkout/orders', body, { key });
   assert.equal(result.status, 201); safe(result.data, true);
