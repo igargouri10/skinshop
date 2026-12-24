@@ -1,3 +1,4 @@
+import { enableKeyboardPress } from "./motion.js";
 import { direction, isLanguage, translate, type Language, type TranslationKey } from "./i18n.js";
 
 // Fragments are not sent to the server. Remove this one before any account API request.
@@ -93,3 +94,4 @@ form.addEventListener("submit", event => {
 window.addEventListener("pagehide", () => { actionToken = ""; form.reset(); if (!finished) { unusable = true; messageKey = "invalidAccountToken"; } });
 window.addEventListener("pageshow", () => { render(); });
 render();
+enableKeyboardPress();

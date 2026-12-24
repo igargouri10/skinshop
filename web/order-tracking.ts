@@ -1,4 +1,5 @@
 import { direction, formatMoney, isLanguage, translate, type Language } from "./i18n.js";
+import { enableKeyboardPress } from "./motion.js";
 import { fulfillmentText as text, orderStatusText, renderFulfillment, type FulfillmentView } from "./fulfillment-view.js";
 
 interface Receipt { orderId: string; status: string; paymentStatus: string; quote: { totalMillimes: number };
@@ -96,3 +97,4 @@ languageSelect.addEventListener("change", () => { if (!isLanguage(languageSelect
 $("#tracking-scope").addEventListener("change", event => { if (busy || pending) return; scope = (event.target as HTMLSelectElement).value === "account" ? "account" : "guest"; receipt = null; message = null; render(); });
 window.addEventListener("beforeunload", event => { if (pending) { event.preventDefault(); event.returnValue = ""; } });
 render(); if (pending) void resolve(); else if (input.value) void load();
+enableKeyboardPress();
