@@ -1,4 +1,5 @@
 import { adminMoney, adminTranslate, isAdminLanguage, type AdminKey, type AdminLanguage } from "./admin-i18n.js";
+import { animateDetails, countTo, createIndicator, enableKeyboardPress, flip } from "./motion.js";
 
 type Resource = "users" | "products" | "orders" | "reviews";
 type View = Resource | "overview";
@@ -66,6 +67,7 @@ const archiveDialog = $<HTMLDialogElement>("#archive-dialog");
 const content = $("#content");
 const fulfillmentDialog = $<HTMLDialogElement>("#fulfillment-dialog");
 const fulfillmentContent = $("#fulfillment-content");
+const moveNav = createIndicator($("#admin-nav"), "[aria-current=page]");
 
 async function api<T>(path: string, method = "GET", body?: unknown, idempotencyKey?: string): Promise<T> {
   const headers: Record<string, string> = { Accept: "application/json" };
@@ -175,6 +177,7 @@ function heading(title: string, description: string, createResource?: Resource):
 function renderContent(): void {
   if (!isAdministrator()) return;
   for (const nav of document.querySelectorAll<HTMLButtonElement>("[data-view]")) { if (nav.dataset.view === view) nav.setAttribute("aria-current", "page"); else nav.removeAttribute("aria-current"); }
+  moveNav();
   content.replaceChildren();
   if (view === "overview") renderOverview();
   else renderResource(view);
@@ -190,8 +193,10 @@ function renderOverview(): void {
     ["activeUsers", "users", summary.users],
     ["pendingReviews", "reviews", summary.pendingReviews]
   ];
-  for (const [label, resource, amount] of stats) { const node = button("", "metric", () => setView(resource)); node.append(el("span", "", t(label)), el("strong", "", new Intl.NumberFormat(language).format(amount))); metrics.append(node); }
-  content.append(metrics, el("h2", "section-label", t("quickActions")));
+  const figures: [AdminKey, HTMLElement, number][] = [];
+  for (const [label, resource, amount] of stats) { const node = button("", "metric", () => setView(resource)); const figure = el("strong"); node.append(el("span", "", t(label)), figure); metrics.append(node); figures.push([label, figure, amount]); }
+  content.append(metrics); for (const [label, figure, amount] of figures) countTo(label, figure, amount, value => new Intl.NumberFormat(language).format(value));
+  content.append( el("h2", "section-label", t("quickActions")));
   const actions = el("div", "quick-actions");
   for (const resource of ["products", "orders", "users", "reviews"] as const) { const keys: Record<Resource, AdminKey> = { products: "addProduct", orders: "addOrder", users: "addUser", reviews: "addReview" }; actions.append(button(`+ ${t(keys[resource])}`, "secondary", () => openEditor(resource))); }
   content.append(actions, el("p", "notice-strip", t("demoNotice")), el("h2", "section-label", t("recentOrders")));
@@ -217,7 +222,8 @@ function renderResource(resource: Resource): void {
 function refreshTable(resource: Resource): void {
   const target = document.querySelector("#resource-table"); if (!target) return;
   if (loading) { target.replaceChildren(el("p", "loading-panel", t("loading"))); return; }
-  const rows = filtered(resource); target.replaceChildren(tableFor(resource, rows));
+  const rows = filtered(resource);
+  flip(() => [...target.querySelectorAll<HTMLElement>("tr[data-record-id]")], row => row.dataset.recordId ?? "", () => { target.replaceChildren(tableFor(resource, rows)); });
 }
 function tableFor(resource: Resource, rows: Entity[]): HTMLElement {
   const shell = el("div", "table-shell");
@@ -227,7 +233,7 @@ function tableFor(resource: Resource, rows: Entity[]): HTMLElement {
   table.setAttribute("aria-label", t(resource));
   for (const label of labels[resource]) { const th = el("th", "", t(label)); th.scope = "col"; headRow.append(th); } head.append(headRow);
   for (const record of rows) {
-    const row = el("tr");
+    const row = el("tr"); row.dataset.recordId = record.id;
     if (resource === "users") {
       const user = record as User; row.append(titleCell(`${user.firstName} ${user.lastName}`, user.email), cell(user.phone), cell(translatedStatus(user.role)), cell(badge(user.isActive ? "active" : "inactive", user.archivedAt)));
     } else if (resource === "products") {
@@ -630,6 +636,8 @@ $("#editor-close").addEventListener("click", closeEditor); $("#editor-cancel").a
 $("#archive-form").addEventListener("submit", event => { void archiveRecord(event as SubmitEvent); });
 const closeArchive = (): void => { if (!mutating) { archiveDialog.close(); archiving = null; } };
 $("#archive-close").addEventListener("click", closeArchive); $("#archive-cancel").addEventListener("click", closeArchive); archiveDialog.addEventListener("cancel", event => { if (mutating) event.preventDefault(); else archiving = null; });
+enableKeyboardPress();
+animateDetails(fulfillmentContent, ".fulfillment-cancel");
 void initialize();
 const closeFulfillment = (): void => { if (!mutating) { fulfillmentDialog.close(); fulfillmentOrder = null; fulfillmentView = null; } };
 $("#fulfillment-close").addEventListener("click", closeFulfillment); $("#fulfillment-done").addEventListener("click", closeFulfillment);

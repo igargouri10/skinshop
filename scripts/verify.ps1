@@ -17,6 +17,8 @@ if ($LASTEXITCODE -ne 0) { throw 'TypeScript check failed.' }
 if ($LASTEXITCODE -ne 0) { throw 'Web build failed.' }
 & npm.cmd run test:i18n
 if ($LASTEXITCODE -ne 0) { throw 'Localization checks failed.' }
+& npm.cmd run test:motion
+if ($LASTEXITCODE -ne 0) { throw 'Motion checks failed.' }
 & $sdkExe restore 'tests/SkinShop.Domain.Tests' --configfile 'NuGet.Config'
 if ($LASTEXITCODE -ne 0) { throw 'Test restore failed.' }
 & $sdkExe run --project 'tests/SkinShop.Domain.Tests' --no-restore
