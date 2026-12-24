@@ -237,9 +237,10 @@ export async function runAccountSmoke() {
     assert.equal(session.authenticated, false);
     await customer.accountSession();
   });
-  await check('email uniqueness is case-insensitive and repeated registration cannot overwrite the original account', async () => {
+  await check('email uniqueness is case-insensitive and repeated registration neither reveals nor overwrites the original account', async () => {
     const result = await guest.request('POST', '/api/account/register', { ...customerInput, email: customerInput.email.toLowerCase(), firstName: 'Forged replacement' });
-    assert.equal(result.status, 409); assert.equal(result.data?.code, 'duplicate_record');
+    // The answer must match a genuine sign-up, so it cannot reveal which emails have accounts.
+    assert.equal(result.status, 200); assert.deepEqual(result.data, { authenticated: true });
     assert.equal((await admin.record('users', customer.user.id)).firstName, customerInput.firstName);
     assert.equal((await guest.accountSession()).authenticated, false);
   });
